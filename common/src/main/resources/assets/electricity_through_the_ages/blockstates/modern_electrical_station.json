@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "electricity_through_the_ages:block/modern_electrical_station"
+    }
+  }
+}

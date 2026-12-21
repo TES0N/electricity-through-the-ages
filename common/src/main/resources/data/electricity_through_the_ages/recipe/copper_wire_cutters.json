@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "electricity_through_the_ages:wire_cutters",
+    "electricity_through_the_ages:copper_plate"
+  ],
+  "result": {
+    "count": 2,
+    "id": "electricity_through_the_ages:copper_wire"
+  }
+}

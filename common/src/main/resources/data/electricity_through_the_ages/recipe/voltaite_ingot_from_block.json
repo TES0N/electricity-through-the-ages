@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "electricity_through_the_ages:voltaite_block"
+  ],
+  "result": {
+    "id": "electricity_through_the_ages:voltaite_ingot",
+    "count": 9
+  }
+}

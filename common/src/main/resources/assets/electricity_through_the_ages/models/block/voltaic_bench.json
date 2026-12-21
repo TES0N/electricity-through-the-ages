@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "electricity_through_the_ages:block/voltaic_bench"
+  }
+}

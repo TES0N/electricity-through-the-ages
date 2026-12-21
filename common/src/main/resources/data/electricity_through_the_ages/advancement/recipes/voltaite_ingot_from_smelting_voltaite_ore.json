@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_voltaite_ore": {
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:voltaite_ore"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "electricity_through_the_ages:voltaite_ingot_from_smelting_voltaite_ore"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_voltaite_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "electricity_through_the_ages:voltaite_ingot_from_smelting_voltaite_ore"
+    ]
+  }
+}

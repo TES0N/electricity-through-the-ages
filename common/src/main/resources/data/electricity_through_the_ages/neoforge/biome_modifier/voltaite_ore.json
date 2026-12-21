@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "electricity_through_the_ages:voltaite_ore",
+    "electricity_through_the_ages:deepslate_voltaite_ore"
+  ],
+  "step": "underground_ores"
+}

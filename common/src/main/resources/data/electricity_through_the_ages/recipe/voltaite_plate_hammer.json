@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "electricity_through_the_ages:engineers_hammer",
+    "electricity_through_the_ages:voltaite_ingot"
+  ],
+  "result": {
+    "count": 1,
+    "id": "electricity_through_the_ages:voltaite_plate"
+  }
+}

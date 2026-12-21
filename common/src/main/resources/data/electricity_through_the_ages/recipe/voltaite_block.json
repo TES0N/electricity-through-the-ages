@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "III",
+    "III"
+  ],
+  "key": {
+    "I": "electricity_through_the_ages:voltaite_ingot"
+  },
+  "result": {
+    "id": "electricity_through_the_ages:voltaite_block",
+    "count": 1
+  }
+}

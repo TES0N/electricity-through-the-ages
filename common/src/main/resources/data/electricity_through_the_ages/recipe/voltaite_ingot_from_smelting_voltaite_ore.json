@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "group": "voltaite_ingot",
+  "ingredient": "electricity_through_the_ages:voltaite_ore",
+  "result": {
+    "id": "electricity_through_the_ages:voltaite_ingot"
+  }
+}

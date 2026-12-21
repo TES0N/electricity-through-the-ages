@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": "minecraft:slime_ball",
+  "result": {
+    "id": "electricity_through_the_ages:rubber"
+  },
+  "experience": 0.7,
+  "cookingtime": 200
+}

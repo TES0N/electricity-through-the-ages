@@ -1,0 +1,219 @@
+package dev.hector.electricity.registry;
+
+import dev.hector.electricity.Constants;
+import dev.hector.electricity.block.ElectricalBlock;
+import dev.hector.electricity.block.StationBlock;
+import dev.hector.electricity.engine.Catalogs;
+import dev.hector.electricity.engine.RecipeCatalog;
+import dev.hector.electricity.engine.Tier;
+import dev.hector.electricity.item.HandbookItem;
+import dev.hector.electricity.item.MultimeterItem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public final class ModContent {
+    public static final List<String> BLOCK_IDS = List.of(
+            "voltaite_ore", "deepslate_voltaite_ore", "voltaite_block", "raw_voltaite_block",
+            "voltaic_bench", "dynamo_workbench", "alternator_workbench", "converter_workbench", "modern_electrical_station",
+            "copper_wire_block", "insulated_copper_wire_block", "rubber_insulated_wire_block", "voltaite_wire_block", "high_voltage_cable",
+            "voltaic_pile", "galvanic_cell", "daniell_cell", "lead_acid_battery", "nickel_iron_battery", "nickel_cadmium_battery",
+            "nickel_metal_hydride_battery", "lithium_ion_battery", "lithium_iron_phosphate_bank",
+            "hand_crank_generator", "steam_dynamo", "compound_steam_dynamo", "steam_turbine",
+            "water_wheel_dynamo", "water_turbine", "windmill_dynamo", "wind_alternator", "modern_wind_turbine",
+            "selenium_solar_cell", "silicon_solar_panel", "modern_solar_panel", "high_efficiency_solar_array",
+            "early_gas_generator", "gas_engine_generator", "modern_gas_generator",
+            "early_combustion_generator", "diesel_generator", "modern_combustion_generator",
+            "gas_turbine", "combined_cycle_turbine", "alternator",
+            "arc_lamp", "electric_bell", "knife_switch", "simple_fuse", "early_fuse",
+            "dc_motor", "electric_furnace", "ore_crusher", "dc_distribution_box",
+            "step_up_transformer", "step_down_transformer", "transmission_pylon", "ac_induction_motor",
+            "circuit_breaker", "ac_distribution_panel", "street_light",
+            "rectifier", "inverter", "rotary_converter", "universal_motor", "charging_station",
+            "voltage_regulator", "surge_protector", "grid_controller", "hvdc_converter", "sensor",
+            "wireless_charging_pad", "nuclear_reactor"
+    );
+
+    public static final List<String> ITEM_IDS = List.of(
+            "raw_voltaite", "voltaite_dust", "voltaite_ingot", "voltaite_plate", "copper_plate", "iron_plate",
+            "copper_wire", "voltaite_wire", "insulated_copper_wire", "rubber_insulated_wire",
+            "rubber", "lead_ingot", "copper_coil", "magnet", "electromagnet",
+            "diode", "transistor", "circuit_board", "engineers_hammer", "wire_cutters",
+            "multimeter", "electrician_handbook", "nuclear_control_rod"
+    );
+
+    /** Creative tab order: ores, tools, metal parts, stations, batteries, generators, distribution, machines. */
+    public static final List<String> TAB_ORDER = List.of(
+            "voltaite_ore", "deepslate_voltaite_ore", "raw_voltaite", "raw_voltaite_block", "voltaite_dust",
+            "voltaite_ingot", "voltaite_block",
+            "engineers_hammer", "wire_cutters", "electrician_handbook", "multimeter",
+            "copper_plate", "iron_plate", "voltaite_plate",
+            "copper_wire", "voltaite_wire", "insulated_copper_wire", "rubber_insulated_wire",
+            "rubber", "lead_ingot", "copper_coil", "magnet", "electromagnet",
+            "diode", "transistor", "circuit_board", "nuclear_control_rod",
+            "voltaic_bench", "dynamo_workbench", "alternator_workbench", "converter_workbench", "modern_electrical_station",
+            "voltaic_pile", "galvanic_cell", "daniell_cell", "lead_acid_battery", "nickel_iron_battery", "nickel_cadmium_battery",
+            "nickel_metal_hydride_battery", "lithium_ion_battery", "lithium_iron_phosphate_bank",
+            "hand_crank_generator", "steam_dynamo", "compound_steam_dynamo", "steam_turbine",
+            "water_wheel_dynamo", "water_turbine", "windmill_dynamo", "wind_alternator", "modern_wind_turbine",
+            "selenium_solar_cell", "silicon_solar_panel", "modern_solar_panel", "high_efficiency_solar_array",
+            "early_gas_generator", "gas_engine_generator", "modern_gas_generator",
+            "early_combustion_generator", "diesel_generator", "modern_combustion_generator",
+            "gas_turbine", "combined_cycle_turbine", "alternator",
+            "copper_wire_block", "insulated_copper_wire_block", "rubber_insulated_wire_block", "voltaite_wire_block",
+            "high_voltage_cable", "transmission_pylon", "knife_switch", "simple_fuse", "early_fuse",
+            "dc_distribution_box", "ac_distribution_panel", "circuit_breaker",
+            "step_up_transformer", "step_down_transformer", "rectifier", "inverter", "rotary_converter",
+            "voltage_regulator", "surge_protector", "grid_controller", "hvdc_converter",
+            "arc_lamp", "electric_bell", "street_light", "dc_motor", "ac_induction_motor", "universal_motor",
+            "electric_furnace", "ore_crusher", "charging_station", "sensor", "wireless_charging_pad", "nuclear_reactor"
+    );
+
+    public static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
+    public static final Map<String, Item> ITEMS = new LinkedHashMap<>();
+    public static BlockEntityType<dev.hector.electricity.block.ElectricalBlockEntity> ELECTRICAL_ENTITY;
+    public static CreativeModeTab TAB;
+
+    private ModContent() {
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(Constants.MOD_ID, path);
+    }
+
+    public static void create() {
+        if (!BLOCKS.isEmpty()) {
+            return;
+        }
+        for (String blockId : BLOCK_IDS) {
+            BLOCKS.put(blockId, createBlock(blockId));
+        }
+        for (String itemId : ITEM_IDS) {
+            ITEMS.put(itemId, createItem(itemId));
+        }
+        for (String blockId : BLOCK_IDS) {
+            ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(blockId));
+            ITEMS.put(blockId, new BlockItem(BLOCKS.get(blockId), new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+        }
+    }
+
+    public static void bindElectricalType(BlockEntityType<dev.hector.electricity.block.ElectricalBlockEntity> type) {
+        ELECTRICAL_ENTITY = type;
+    }
+
+    public static Set<Block> electricalBlocks() {
+        Set<Block> blocks = new LinkedHashSet<>();
+        for (String blockId : BLOCK_IDS) {
+            if (BLOCKS.get(blockId) instanceof ElectricalBlock) {
+                blocks.add(BLOCKS.get(blockId));
+            }
+        }
+        return blocks;
+    }
+
+    public static CreativeModeTab.Builder decorateTab(CreativeModeTab.Builder builder) {
+        return builder
+                .title(Component.translatable("itemGroup." + Constants.MOD_ID))
+                .icon(() -> new ItemStack(ITEMS.get("voltaite_ingot")))
+                .displayItems((parameters, output) -> {
+                    for (String id : TAB_ORDER) {
+                        Item item = ITEMS.get(id);
+                        if (item != null) {
+                            output.accept(item);
+                        }
+                    }
+                });
+    }
+
+    public static CreativeModeTab createTab() {
+        TAB = decorateTab(CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)).build();
+        return TAB;
+    }
+
+    public static Tier tierOf(String blockId) {
+        return switch (blockId) {
+            case "dynamo_workbench" -> Tier.EARLY_DC;
+            case "alternator_workbench" -> Tier.AC_POWER;
+            case "converter_workbench" -> Tier.CONVERSION;
+            case "modern_electrical_station" -> Tier.MODERN;
+            default -> RecipeCatalog.RECIPES.stream()
+                    .filter(recipe -> recipe.resultId().equals(blockId))
+                    .map(recipe -> recipe.tier())
+                    .findFirst()
+                    .orElse(Tier.FIRST_SOURCES);
+        };
+    }
+
+    public static String stationName(String blockId) {
+        return switch (blockId) {
+            case "voltaic_bench" -> "Voltaic Bench";
+            case "dynamo_workbench" -> "Dynamo Workbench";
+            case "alternator_workbench" -> "Alternator Workbench";
+            case "converter_workbench" -> "Converter Workbench";
+            case "modern_electrical_station" -> "Modern Electrical Station";
+            default -> blockId;
+        };
+    }
+
+    private static Block createBlock(String blockId) {
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(blockId));
+        BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
+                .setId(key)
+                .mapColor(MapColor.STONE)
+                .strength(blockId.endsWith("voltaite_ore") ? 3.0f : 2.0f)
+                .sound(BlockSoundSets.METAL);
+        if (blockId.endsWith("voltaite_ore")) {
+            properties = properties.requiresCorrectToolForDrops().mapColor(MapColor.COLOR_GREEN);
+            return new Block(properties);
+        }
+        if (blockId.endsWith("bench") || blockId.endsWith("station") || blockId.equals("voltaic_bench")) {
+            return new StationBlock(properties.sound(BlockSoundSets.WOOD), blockId, stationName(blockId), tierOf(blockId));
+        }
+        if (blockId.equals("voltaite_block") || blockId.equals("raw_voltaite_block") || blockId.equals("transmission_pylon")) {
+            return new Block(properties.mapColor(blockId.contains("voltaite") ? MapColor.COLOR_GREEN : MapColor.METAL));
+        }
+        return new ElectricalBlock(properties, blockId, tierOf(blockId));
+    }
+
+    private static Item createItem(String itemId) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(itemId));
+        Item.Properties properties = new Item.Properties().setId(key);
+        if (itemId.equals("electrician_handbook")) {
+            return new HandbookItem(properties.stacksTo(1));
+        }
+        if (itemId.equals("multimeter")) {
+            return new MultimeterItem(properties.stacksTo(1));
+        }
+        if (itemId.equals("engineers_hammer") || itemId.equals("wire_cutters")) {
+            Item tool = new Item(properties.durability(128).stacksTo(1));
+            return tool;
+        }
+        return new Item(properties);
+    }
+
+    public static List<Item> allItems() {
+        return new ArrayList<>(ITEMS.values());
+    }
+
+    public static boolean isKnownMachine(String id) {
+        return Catalogs.GENERATORS.stream().anyMatch(generator -> generator.id().equals(id))
+                || Catalogs.BATTERIES.stream().anyMatch(battery -> battery.id().equals(id));
+    }
+}

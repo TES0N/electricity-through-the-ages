@@ -1,0 +1,690 @@
+package dev.hector.electricity.test;
+
+import com.mojang.authlib.GameProfile;
+import dev.hector.electricity.block.ElectricalBlockEntity;
+import dev.hector.electricity.block.StationBlock;
+import dev.hector.electricity.craft.StationCrafting;
+import dev.hector.electricity.engine.BatterySpec;
+import dev.hector.electricity.engine.Catalogs;
+import dev.hector.electricity.engine.GeneratorSpec;
+import dev.hector.electricity.engine.Handbook;
+import dev.hector.electricity.engine.RecipeCatalog;
+import dev.hector.electricity.engine.RecipeSpec;
+import dev.hector.electricity.menu.StationMenu;
+import dev.hector.electricity.nuclear.NuclearState;
+import dev.hector.electricity.progress.ElectricProgress;
+import dev.hector.electricity.registry.ModContent;
+import dev.hector.electricity.registry.ModMenus;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Runs when electricity-e2e.flag is present in the server directory.
+ * Exercises crafting screens, transformers, the handbook, progression, and nuclear compatibility.
+ */
+public final class EndToEndProbe {
+    private static boolean started;
+    private static int ticks;
+    private static MinecraftServer server;
+
+    private EndToEndProbe() {
+    }
+
+    public static void onStarted(MinecraftServer startedServer) {
+        if (!Files.exists(startedServer.getServerDirectory().resolve("electricity-e2e.flag"))) {
+            return;
+        }
+        server = startedServer;
+        started = true;
+        ticks = 0;
+    }
+
+    public static void onTick(MinecraftServer ticking) {
+        if (!started || server != ticking) {
+            return;
+        }
+        ticks++;
+        if (ticks < 20) {
+            return;
+        }
+        started = false;
+        List<String> lines = new ArrayList<>();
+        boolean ok = true;
+        try {
+            ok &= checkHandbook(lines);
+            ok &= checkProgression(lines);
+            ok &= checkNuclearFlag(lines);
+            ok &= playCrafting(lines);
+            ok &= checkHandbookLevelSync(lines);
+            ok &= playTransformers(lines);
+            ok &= playNuclearMachines(lines);
+            ok &= checkSurvivalLoop(lines);
+        } catch (Throwable error) {
+            ok = false;
+            lines.add("FAIL exception: " + error);
+            error.printStackTrace();
+        }
+        lines.add(ok ? "RESULT PASS" : "RESULT FAIL");
+        try {
+            Files.write(server.getServerDirectory().resolve("electricity-e2e-report.txt"), lines, StandardCharsets.UTF_8);
+        } catch (Exception writeError) {
+            writeError.printStackTrace();
+        }
+        server.halt(false);
+    }
+
+    private static boolean checkHandbook(List<String> lines) {
+        List<Handbook.Page> pages = Handbook.pages(0);
+        String all = pages.stream().flatMap(page -> page.lines().stream()).reduce("", (a, b) -> a + "\n" + b);
+        boolean ok = all.contains("DC, direct current")
+                && all.contains("AC, alternating current")
+                && all.contains("Voltage is the push")
+                && all.contains("Current is how much")
+                && all.contains("Resistance holds")
+                && all.contains("Y -32 to Y 48")
+                && all.contains("Y -59 to Y 0")
+                && all.contains("40 Wh")
+                && all.contains("2000 Wh")
+                && all.contains("60000 Wh")
+                && all.contains("voltaite_ingot")
+                && all.contains("copper_plate")
+                && all.contains("ore crusher")
+                && all.contains("engineer's hammer");
+        lines.add((ok ? "PASS" : "FAIL") + " handbook pages=" + pages.size()
+                + " materials, training, mineral Y levels, and battery capacities");
+        for (Handbook.Page page : pages) {
+            lines.add("HANDBOOK " + page.title());
+            lines.addAll(page.lines());
+        }
+        return ok;
+    }
+
+    private static boolean checkHandbookLevelSync(List<String> lines) {
+        ServerPlayer player = mockPlayer(server.overworld());
+        ElectricProgress.add(server.overworld(), player, 100, "e2e-handbook-level");
+        int real = ElectricProgress.level(player);
+        String shown = Handbook.pages(real).getFirst().lines().getFirst();
+        boolean text = real > 0 && shown.equals("Electricity level: " + real);
+        boolean packet = false;
+        try {
+            var payload = new dev.hector.electricity.network.ElectricityLevelPayload(real);
+            var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+            dev.hector.electricity.network.ElectricityLevelPayload.CODEC.encode(buffer, payload);
+            var decoded = dev.hector.electricity.network.ElectricityLevelPayload.CODEC.decode(buffer);
+            packet = decoded.level() == real;
+            buffer.release();
+        } catch (Throwable error) {
+            lines.add("FAIL handbook packet: " + error);
+        }
+        boolean ok = text && packet;
+        lines.add((ok ? "PASS" : "FAIL") + " handbook level sync real=" + real + " text=" + shown + " packet=" + packet);
+        return ok;
+    }
+
+    private static boolean checkProgression(List<String> lines) {
+        boolean ok = Catalogs.BATTERIES.size() == 9;
+        BatterySpec previous = null;
+        for (BatterySpec battery : Catalogs.BATTERIES) {
+            if (previous != null) {
+                ok &= previous.id().equals(battery.previousId());
+                ok &= recipeUses(battery.id(), previous.id());
+                ok &= battery.capacityWattHours() > previous.capacityWattHours();
+            }
+            lines.add("BATTERY " + battery.capacityLine());
+            previous = battery;
+        }
+        for (String family : List.of("steam", "wind", "solar", "gas", "combustion", "turbine")) {
+            GeneratorSpec prior = null;
+            for (GeneratorSpec generator : Catalogs.GENERATORS) {
+                if (!generator.family().equals(family)) {
+                    continue;
+                }
+                if (prior != null) {
+                    ok &= prior.id().equals(generator.previousId());
+                    ok &= recipeUses(generator.id(), prior.id());
+                }
+                lines.add("GENERATOR " + generator.outputLine());
+                prior = generator;
+            }
+            ok &= prior != null;
+        }
+        RecipeSpec combustion = RecipeCatalog.RECIPES.stream().filter(recipe -> recipe.id().equals("early_combustion_generator")).findFirst().orElse(null);
+        ok &= combustion != null && combustion.ingredients().stream().anyMatch(ingredient -> ingredient.id().equals("early_gas_generator"));
+        lines.add((ok ? "PASS" : "FAIL") + " battery and generator progression");
+        return ok;
+    }
+
+    private static boolean checkNuclearFlag(List<String> lines) {
+        boolean expectOn = Files.exists(server.getServerDirectory().resolve("electricity-e2e-nuclear.flag"));
+        boolean enabled = NuclearState.enabled();
+        boolean reactorVisible = StationCrafting.visible(server.overworld(), "Modern Electrical Station").stream()
+                .anyMatch(recipe -> recipe.resultId().equals("nuclear_reactor"));
+        boolean ok = enabled == expectOn && reactorVisible == expectOn;
+        lines.add((ok ? "PASS" : "FAIL") + " nuclear enabled=" + enabled + " expected=" + expectOn + " reactorVisible=" + reactorVisible);
+        return ok;
+    }
+
+    private static boolean playCrafting(List<String> lines) {
+        ServerLevel level = server.overworld();
+        ServerPlayer player = mockPlayer(level);
+        BlockPos stationPos = new BlockPos(0, 80, 0);
+        level.setBlock(stationPos, ModContent.BLOCKS.get("voltaic_bench").defaultBlockState(), 3, 0);
+        player.setPos(0.5, 80, 0.5);
+
+        boolean opened = false;
+        try {
+            var openedId = player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (containerId, inventory, opener) -> new StationMenu(
+                            ModMenus.MENUS.get("voltaic_bench"),
+                            containerId,
+                            inventory,
+                            "Voltaic Bench",
+                            ModContent.tierOf("voltaic_bench"),
+                            "voltaic_bench",
+                            ContainerLevelAccess.create(level, stationPos)
+                    ),
+                    net.minecraft.network.chat.Component.literal("Voltaic Bench")
+            ));
+            opened = openedId.isPresent() && player.containerMenu instanceof StationMenu;
+        } catch (Throwable error) {
+            lines.add("NOTE openMenu without a client connection: " + error.getClass().getSimpleName() + " " + error.getMessage());
+        }
+
+        StationMenu menu = new StationMenu(
+                ModMenus.MENUS.get("voltaic_bench"),
+                1,
+                player.getInventory(),
+                "Voltaic Bench",
+                ModContent.tierOf("voltaic_bench"),
+                "voltaic_bench",
+                ContainerLevelAccess.create(level, stationPos)
+        );
+        int copperIndex = indexOf(menu.recipes(), "copper_plate");
+        menu.selectRecipe(copperIndex);
+        player.getInventory().add(new ItemStack(Items.COPPER_INGOT, 1));
+        boolean craftedPlate = menu.clickMenuButton(player, StationMenu.BUTTON_CRAFT);
+        boolean hasPlate = count(player, ModContent.ITEMS.get("copper_plate")) >= 2;
+
+        int galvanicIndex = indexOf(menu.recipes(), "galvanic_cell");
+        menu.selectRecipe(galvanicIndex);
+        boolean blockedWithoutPile = !menu.clickMenuButton(player, StationMenu.BUTTON_CRAFT);
+
+        give(player, "voltaic_pile", 1);
+        give(player, "copper_plate", 1);
+        give(player, "voltaite_plate", 1);
+        player.getInventory().add(new ItemStack(Items.GLASS, 1));
+        boolean craftedCell = menu.clickMenuButton(player, StationMenu.BUTTON_CRAFT);
+        boolean hasCell = count(player, ModContent.ITEMS.get("galvanic_cell")) >= 1;
+
+        int dynamoIndex = indexOf(menu.recipes(), "dynamo_workbench");
+        boolean levelBlocked = true;
+        if (dynamoIndex >= 0) {
+            menu.selectRecipe(dynamoIndex);
+            give(player, "voltaic_bench", 1);
+            give(player, "copper_coil", 2);
+            give(player, "iron_plate", 2);
+            give(player, "voltaite_plate", 1);
+            levelBlocked = !StationCrafting.craft(level, player, menu.recipes().get(dynamoIndex));
+        }
+        ElectricProgress.add(level, player, 100, "e2e-level");
+        boolean levelReady = ElectricProgress.level(player) >= 5;
+
+        BlockPos pilePos = new BlockPos(2, 80, 0);
+        level.setBlock(pilePos, ModContent.BLOCKS.get("lead_acid_battery").defaultBlockState(), 3, 0);
+        ElectricalBlockEntity battery = (ElectricalBlockEntity) level.getBlockEntity(pilePos);
+        if (battery != null) {
+            battery.solveNow(level);
+        }
+        String batteryStatus = battery == null ? "" : battery.statusLine();
+        boolean capacityShown = batteryStatus.contains("2000 Wh");
+
+        boolean stationIsScreen = level.getBlockState(stationPos).getBlock() instanceof StationBlock;
+        boolean ok = craftedPlate && hasPlate && blockedWithoutPile && craftedCell && hasCell && levelBlocked && levelReady && capacityShown && stationIsScreen;
+        lines.add((ok ? "PASS" : "FAIL") + " crafting screen path opened=" + opened
+                + " plate=" + craftedPlate + "/" + hasPlate
+                + " galvanicBlocked=" + blockedWithoutPile
+                + " galvanicCrafted=" + craftedCell
+                + " levelBlocked=" + levelBlocked
+                + " level=" + ElectricProgress.level(player)
+                + " battery=" + batteryStatus);
+        return ok;
+    }
+
+    private static boolean playTransformers(List<String> lines) {
+        ServerLevel level = server.overworld();
+        LineResult plain = runLine(level, new BlockPos(0, 90, 16), false);
+        LineResult transformed = runLine(level, new BlockPos(0, 90, 32), true);
+        boolean ok = transformed.voltage() > plain.voltage() + 20
+                && transformed.watts() > plain.watts()
+                && transformed.status().contains("Running");
+        lines.add((ok ? "PASS" : "FAIL") + " transformers plain=" + plain.status() + " transformed=" + transformed.status());
+        ElectricalBlockEntity stepUp = (ElectricalBlockEntity) level.getBlockEntity(new BlockPos(111, 90, 32));
+        if (stepUp != null) {
+            lines.add("TRANSFORMER " + stepUp.statusLine());
+            ok &= stepUp.statusLine().contains("line 2400 V") || stepUp.statusLine().contains("2400");
+        }
+        return ok;
+    }
+
+    private record LineResult(String status, double voltage, double watts) {
+    }
+
+    private static LineResult runLine(ServerLevel level, BlockPos start, boolean transformers) {
+        place(level, start, "alternator");
+        ElectricalBlockEntity alternator = (ElectricalBlockEntity) level.getBlockEntity(start);
+        if (alternator != null) {
+            alternator.addFuel(400);
+        }
+        int x = 1;
+        int wireEnd = transformers ? 110 : 222;
+        for (; x <= wireEnd; x++) {
+            place(level, start.offset(x, 0, 0), "copper_wire_block");
+        }
+        if (transformers) {
+            place(level, start.offset(111, 0, 0), "step_up_transformer");
+            for (int i = 112; i <= 221; i++) {
+                place(level, start.offset(i, 0, 0), "copper_wire_block");
+            }
+            place(level, start.offset(222, 0, 0), "step_down_transformer");
+            place(level, start.offset(223, 0, 0), "ac_induction_motor");
+            place(level, start.offset(223, 1, 0), "ac_induction_motor");
+            place(level, start.offset(223, 0, 1), "ac_induction_motor");
+        } else {
+            place(level, start.offset(223, 0, 0), "ac_induction_motor");
+            place(level, start.offset(223, 1, 0), "ac_induction_motor");
+            place(level, start.offset(223, 0, 1), "ac_induction_motor");
+        }
+        ElectricalBlockEntity motor = (ElectricalBlockEntity) level.getBlockEntity(start.offset(223, 0, 0));
+        if (alternator != null) {
+            alternator.solveNow(level);
+        }
+        if (motor == null) {
+            return new LineResult("missing motor", 0, 0);
+        }
+        String status = motor.status();
+        return new LineResult(motor.statusLine(), numberBefore(status, " V"), numberBefore(status, " W"));
+    }
+
+    private static double numberBefore(String status, String unit) {
+        int unitAt = status.indexOf(unit);
+        if (unitAt < 0) {
+            return 0;
+        }
+        int start = unitAt - 1;
+        while (start >= 0 && (Character.isDigit(status.charAt(start)) || status.charAt(start) == '.')) {
+            start--;
+        }
+        try {
+            return Double.parseDouble(status.substring(start + 1, unitAt));
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
+    }
+
+    private static ServerPlayer mockPlayer(ServerLevel level) {
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
+                new GameProfile(UUID.randomUUID(), "EtaTester"),
+                false
+        );
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        net.minecraft.network.Connection connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
+    }
+
+    private static boolean playNuclearMachines(List<String> lines) {
+        ServerLevel level = server.overworld();
+        BlockPos reactorPos = new BlockPos(0, 100, 0);
+        BlockPos turbinePos = new BlockPos(1, 100, 0);
+        place(level, reactorPos, "nuclear_reactor");
+        place(level, turbinePos, "steam_turbine");
+        ElectricalBlockEntity reactor = (ElectricalBlockEntity) level.getBlockEntity(reactorPos);
+        ElectricalBlockEntity turbine = (ElectricalBlockEntity) level.getBlockEntity(turbinePos);
+        if (reactor != null) {
+            reactor.insertRod();
+        }
+        if (turbine != null) {
+            turbine.solveNow(level);
+        }
+        String status = turbine == null ? "" : turbine.statusLine();
+        boolean expectOn = NuclearState.enabled();
+        boolean ok = expectOn ? status.contains("line") && status.contains("AC") : !status.contains("AC ");
+        lines.add((ok ? "PASS" : "FAIL") + " nuclear turbine status=" + status + " enabled=" + expectOn);
+        return ok;
+    }
+
+    private static void place(ServerLevel level, BlockPos pos, String id) {
+        level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        Block block = ModContent.BLOCKS.get(id);
+        level.setBlock(pos, block.defaultBlockState(), 3, 0);
+    }
+
+    private static int indexOf(List<RecipeSpec> recipes, String resultId) {
+        for (int i = 0; i < recipes.size(); i++) {
+            if (recipes.get(i).resultId().equals(resultId) && !recipes.get(i).alternate()) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private static void give(ServerPlayer player, String id, int count) {
+        Item item = ModContent.ITEMS.get(id);
+        player.getInventory().add(new ItemStack(item, count));
+    }
+
+    private static int count(ServerPlayer player, Item item) {
+        int total = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(holder -> holder.value() == item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static boolean checkSurvivalLoop(List<String> lines) {
+        boolean ok = checkTranslations(lines);
+        ok &= checkCreativeTab(lines);
+        ok &= checkLoot(lines);
+        ok &= checkCooking(lines);
+        ok &= checkTableCrafting(lines);
+        ok &= checkHammerSurvivesCraft(lines);
+        ok &= checkCrusher(lines);
+        return ok;
+    }
+
+    private static boolean checkTranslations(List<String> lines) {
+        boolean ok = true;
+        int checked = 0;
+        try (var stream = EndToEndProbe.class.getResourceAsStream("/assets/electricity_through_the_ages/lang/en_us.json")) {
+            if (stream == null) {
+                lines.add("FAIL translations missing en_us.json");
+                return false;
+            }
+            String json = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            for (String id : ModContent.ITEMS.keySet()) {
+                String itemKey = "item.electricity_through_the_ages." + id;
+                String blockKey = "block.electricity_through_the_ages." + id;
+                boolean named = json.contains("\"" + itemKey + "\"") || json.contains("\"" + blockKey + "\"");
+                ItemStack stack = new ItemStack(ModContent.ITEMS.get(id));
+                String shown = stack.getHoverName().getString();
+                boolean raw = shown.startsWith("item.electricity_through_the_ages.")
+                        || shown.startsWith("block.electricity_through_the_ages.")
+                        || shown.equals(stack.getItem().getDescriptionId());
+                if (!named || raw) {
+                    ok = false;
+                    lines.add("FAIL translation " + id + " shown=" + shown + " named=" + named);
+                }
+                checked++;
+            }
+        } catch (Exception error) {
+            ok = false;
+            lines.add("FAIL translations " + error);
+        }
+        lines.add((ok ? "PASS" : "FAIL") + " translations checked=" + checked);
+        return ok;
+    }
+
+    private static boolean checkCreativeTab(List<String> lines) {
+        var tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(ModContent.id("main"));
+        if (tab == null) {
+            lines.add("FAIL creative tab missing");
+            return false;
+        }
+        var parameters = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                server.getWorldData().enabledFeatures(),
+                true,
+                server.registryAccess()
+        );
+        tab.buildContents(parameters);
+        var search = net.minecraft.world.item.CreativeModeTabs.searchTab();
+        search.buildContents(parameters);
+        boolean ok = "Electricity Through the Ages".equals(tab.getDisplayName().getString())
+                && tab.getIconItem().is(holder -> holder.value() == ModContent.ITEMS.get("voltaite_ingot"));
+        int missing = 0;
+        for (String id : ModContent.TAB_ORDER) {
+            Item item = ModContent.ITEMS.get(id);
+            ItemStack stack = new ItemStack(item);
+            if (item == null || !tab.contains(stack) || !search.contains(stack)) {
+                ok = false;
+                missing++;
+                lines.add("FAIL creative missing " + id);
+            }
+        }
+        if (ModContent.TAB_ORDER.size() != ModContent.ITEMS.size()) {
+            ok = false;
+            lines.add("FAIL creative order size=" + ModContent.TAB_ORDER.size() + " items=" + ModContent.ITEMS.size());
+        }
+        lines.add((ok ? "PASS" : "FAIL") + " creative tab title=" + tab.getDisplayName().getString()
+                + " items=" + tab.getDisplayItems().size() + " missing=" + missing);
+        return ok;
+    }
+
+    private static boolean checkLoot(List<String> lines) {
+        ServerLevel level = server.overworld();
+        boolean ok = true;
+        ItemStack iron = enchantedPick(false);
+        ItemStack silk = enchantedPick(true);
+        ItemStack wood = new ItemStack(Items.WOODEN_PICKAXE);
+        ok &= expectDrop(lines, level, "voltaite_ore", iron, "raw_voltaite", false);
+        ok &= expectDrop(lines, level, "deepslate_voltaite_ore", iron, "raw_voltaite", false);
+        ok &= expectDrop(lines, level, "voltaite_ore", silk, "voltaite_ore", false);
+        ok &= expectDrop(lines, level, "deepslate_voltaite_ore", silk, "deepslate_voltaite_ore", false);
+        boolean woodenBlocked = ModContent.BLOCKS.get("voltaite_ore").defaultBlockState().requiresCorrectToolForDrops()
+                && ModContent.BLOCKS.get("deepslate_voltaite_ore").defaultBlockState().requiresCorrectToolForDrops();
+        level.setBlock(new BlockPos(8, 90, 8), ModContent.BLOCKS.get("voltaite_ore").defaultBlockState(), 3, 0);
+        boolean tagged = level.getBlockState(new BlockPos(8, 90, 8)).is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
+                && level.getBlockState(new BlockPos(8, 90, 8)).is(net.minecraft.tags.BlockTags.NEEDS_IRON_TOOL);
+        if (!woodenBlocked || !tagged) {
+            ok = false;
+            lines.add("FAIL ore tool tags woodenBlocked=" + woodenBlocked + " tagged=" + tagged + " wood=" + wood.getItem());
+        }
+        for (String blockId : ModContent.BLOCK_IDS) {
+            if (blockId.equals("voltaite_ore") || blockId.equals("deepslate_voltaite_ore")) {
+                continue;
+            }
+            ok &= expectDrop(lines, level, blockId, iron, blockId, false);
+        }
+        lines.add((ok ? "PASS" : "FAIL") + " loot tables and ore drops");
+        return ok;
+    }
+
+    private static boolean expectDrop(List<String> lines, ServerLevel level, String blockId, ItemStack tool, String dropId, boolean expectEmpty) {
+        BlockPos pos = new BlockPos(8, 90, 8);
+        level.getChunk(0, 0);
+        Block block = ModContent.BLOCKS.get(blockId);
+        var drops = Block.getDrops(block.defaultBlockState(), level, pos, level.getBlockEntity(pos), null, tool);
+        boolean empty = drops.isEmpty() || drops.stream().allMatch(ItemStack::isEmpty);
+        boolean matched = drops.stream().anyMatch(stack -> !stack.isEmpty() && stack.is(holder -> holder.value() == ModContent.ITEMS.get(dropId)));
+        boolean ok = expectEmpty ? empty : matched;
+        if (!ok) {
+            lines.add("FAIL loot " + blockId + " tool=" + tool.getItem() + " drops=" + drops);
+        }
+        var table = server.reloadableRegistries().getLootTable(
+                ResourceKey.create(Registries.LOOT_TABLE, ModContent.id("blocks/" + blockId))
+        );
+        if (table == null || table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) {
+            lines.add("FAIL loot table missing " + blockId);
+            return false;
+        }
+        return ok;
+    }
+
+    private static ItemStack enchantedPick(boolean silk) {
+        ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+        var enchantments = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        pick.enchant(enchantments.getOrThrow(silk
+                ? net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH
+                : net.minecraft.world.item.enchantment.Enchantments.FORTUNE), silk ? 1 : 3);
+        return pick;
+    }
+
+    private static boolean checkCooking(List<String> lines) {
+        boolean ok = true;
+        for (String input : List.of("raw_voltaite", "voltaite_ore", "deepslate_voltaite_ore", "voltaite_dust")) {
+            ok &= cooks(lines, input, net.minecraft.world.item.crafting.RecipeType.SMELTING, "smelting");
+            ok &= cooks(lines, input, net.minecraft.world.item.crafting.RecipeType.BLASTING, "blasting");
+        }
+        lines.add((ok ? "PASS" : "FAIL") + " smelting and blasting");
+        return ok;
+    }
+
+    private static boolean cooks(List<String> lines, String input, net.minecraft.world.item.crafting.RecipeType<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe> type, String label) {
+        ItemStack stack = new ItemStack(ModContent.ITEMS.get(input));
+        var found = server.getRecipeManager().getRecipeFor(type, new net.minecraft.world.item.crafting.SingleRecipeInput(stack), server.overworld());
+        if (found.isEmpty()) {
+            lines.add("FAIL " + label + " missing for " + input);
+            return false;
+        }
+        ItemStack result = found.get().value().assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(stack));
+        boolean ok = result.is(holder -> holder.value() == ModContent.ITEMS.get("voltaite_ingot"));
+        if (!ok) {
+            lines.add("FAIL " + label + " " + input + " -> " + result);
+        }
+        return ok;
+    }
+
+    private static boolean checkTableCrafting(List<String> lines) {
+        boolean ok = true;
+        ok &= crafts(lines, "electrician_handbook", List.of(
+                new ItemStack(Items.BOOK), new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.PAPER)
+        ), "electrician_handbook", 1);
+        ok &= crafts(lines, "engineers_hammer", List.of(
+                new ItemStack(Items.IRON_INGOT), ItemStack.EMPTY, ItemStack.EMPTY,
+                new ItemStack(Items.STICK), ItemStack.EMPTY, ItemStack.EMPTY,
+                new ItemStack(Items.STICK), ItemStack.EMPTY, ItemStack.EMPTY
+        ), "engineers_hammer", 1);
+        ok &= crafts(lines, "copper_plate", List.of(
+                new ItemStack(ModContent.ITEMS.get("engineers_hammer")), new ItemStack(Items.COPPER_INGOT)
+        ), "copper_plate", 1);
+        ok &= crafts(lines, "copper_wire", List.of(
+                new ItemStack(ModContent.ITEMS.get("wire_cutters")), new ItemStack(ModContent.ITEMS.get("copper_plate"))
+        ), "copper_wire", 2);
+        ok &= crafts(lines, "voltaic_bench", List.of(
+                new ItemStack(Items.COPPER_INGOT), new ItemStack(ModContent.ITEMS.get("voltaite_ingot")), new ItemStack(Items.COPPER_INGOT),
+                new ItemStack(ModContent.ITEMS.get("copper_plate")), new ItemStack(Items.OAK_PLANKS), new ItemStack(ModContent.ITEMS.get("copper_plate")),
+                new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS)
+        ), "voltaic_bench", 1);
+        lines.add((ok ? "PASS" : "FAIL") + " crafting table recipes");
+        return ok;
+    }
+
+    private static boolean crafts(List<String> lines, String label, List<ItemStack> stacks, String resultId, int count) {
+        int width = stacks.size() == 9 ? 3 : stacks.size() == 4 ? 2 : stacks.size();
+        int height = stacks.size() == 9 ? 3 : stacks.size() == 4 ? 2 : 1;
+        if (stacks.size() == 2) {
+            width = 2;
+            height = 1;
+        }
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(width, height, stacks);
+        var found = server.getRecipeManager().getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                input,
+                server.overworld()
+        );
+        if (found.isEmpty()) {
+            lines.add("FAIL craft missing " + label);
+            return false;
+        }
+        ItemStack result = found.get().value().assemble(input);
+        boolean ok = result.getCount() == count && result.is(holder -> holder.value() == ModContent.ITEMS.get(resultId));
+        if (!ok) {
+            lines.add("FAIL craft " + label + " -> " + result);
+        }
+        return ok;
+    }
+
+    private static boolean checkHammerSurvivesCraft(List<String> lines) {
+        ServerLevel level = server.overworld();
+        ServerPlayer player = mockPlayer(level);
+        try {
+            var menu = new net.minecraft.world.inventory.CraftingMenu(
+                    1,
+                    player.getInventory(),
+                    net.minecraft.world.inventory.ContainerLevelAccess.create(level, player.blockPosition())
+            );
+            player.containerMenu = menu;
+            ItemStack hammer = new ItemStack(ModContent.ITEMS.get("engineers_hammer"));
+            menu.getSlot(1).set(hammer);
+            menu.getSlot(2).set(new ItemStack(Items.COPPER_INGOT));
+            menu.slotsChanged(menu.getSlot(1).container);
+            menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+            ItemStack carried = menu.getCarried();
+            if (!carried.isEmpty() && carried.is(holder -> holder.value() == ModContent.ITEMS.get("copper_plate"))) {
+                player.getInventory().placeItemBackInInventory(carried.copy(), net.minecraft.util.Prediction.SERVER_ONLY);
+                menu.setCarried(ItemStack.EMPTY);
+            }
+            int plates = count(player, ModContent.ITEMS.get("copper_plate"));
+            ItemStack kept = ItemStack.EMPTY;
+            if (menu.getSlot(1).getItem().is(holder -> holder.value() == ModContent.ITEMS.get("engineers_hammer"))) {
+                kept = menu.getSlot(1).getItem();
+            }
+            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                ItemStack stack = player.getInventory().getItem(slot);
+                if (!stack.isEmpty() && stack.is(holder -> holder.value() == ModContent.ITEMS.get("engineers_hammer"))) {
+                    kept = stack;
+                }
+            }
+            boolean ok = plates >= 1 && !kept.isEmpty() && kept.getDamageValue() >= 1;
+            lines.add((ok ? "PASS" : "FAIL") + " hammer craft plates=" + plates + " kept=" + kept + " damage=" + (kept.isEmpty() ? -1 : kept.getDamageValue()));
+            return ok;
+        } catch (Throwable error) {
+            lines.add("FAIL hammer craft " + error);
+            error.printStackTrace();
+            return false;
+        }
+    }
+
+    private static boolean checkCrusher(List<String> lines) {
+        ServerLevel level = server.overworld();
+        BlockPos pile = new BlockPos(4, 92, 4);
+        BlockPos crusherPos = pile.east();
+        place(level, pile, "voltaic_pile");
+        place(level, crusherPos, "ore_crusher");
+        var crusherEntity = level.getBlockEntity(crusherPos);
+        ServerPlayer player = mockPlayer(level);
+        if (!(crusherEntity instanceof ElectricalBlockEntity crusher)) {
+            var crusherBlock = ModContent.BLOCKS.get("ore_crusher");
+            lines.add("FAIL crusher missing block=" + level.getBlockState(crusherPos) + " be=" + crusherEntity
+                    + " class=" + crusherBlock.getClass().getName()
+                    + " electrical=" + ModContent.electricalBlocks().contains(crusherBlock)
+                    + " valid=" + ModContent.ELECTRICAL_ENTITY.isValid(crusherBlock.defaultBlockState())
+                    + " typeBlocks=" + ModContent.electricalBlocks().size());
+            return false;
+        }
+        crusher.solveNow(level);
+        ItemStack raw = new ItemStack(ModContent.ITEMS.get("raw_voltaite"), 1);
+        boolean crushed = crusher.crush(player, raw);
+        int dust = count(player, ModContent.ITEMS.get("voltaite_dust"));
+        boolean ok = crushed && dust >= 2 && raw.isEmpty();
+        lines.add((ok ? "PASS" : "FAIL") + " crusher status=" + crusher.statusLine() + " dust=" + dust);
+        return ok;
+    }
+
+    private static boolean recipeUses(String resultId, String ingredientId) {
+        return RecipeCatalog.RECIPES.stream()
+                .filter(recipe -> recipe.resultId().equals(resultId) && !recipe.alternate())
+                .anyMatch(recipe -> recipe.ingredients().stream().anyMatch(ingredient -> ingredient.id().equals(ingredientId)));
+    }
+}
