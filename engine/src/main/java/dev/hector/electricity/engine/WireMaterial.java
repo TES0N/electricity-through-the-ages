@@ -6,7 +6,8 @@ public enum WireMaterial {
     RUBBER_COPPER("Rubber-insulated wire", 0.040, 18.0, true),
     TIN("Tin wire", 0.070, 10.0, true),
     VOLTAITE("Voltaite wire", 0.018, 28.0, true),
-    HIGH_VOLTAGE("High-voltage cable", 0.012, 40.0, true);
+    HIGH_VOLTAGE("High-voltage cable", 0.012, 40.0, true),
+    THREE_PHASE("Three-phase cable", 0.030, 36.0, true);
 
     private final String displayName;
     private final double ohmsPerBlock;

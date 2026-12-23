@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "electricity_through_the_ages:block/inverter"
+    "particle": "electricity_through_the_ages:block/inverter_side",
+    "north": "electricity_through_the_ages:block/inverter_front",
+    "south": "electricity_through_the_ages:block/inverter_side",
+    "east": "electricity_through_the_ages:block/inverter_side",
+    "west": "electricity_through_the_ages:block/inverter_side",
+    "up": "electricity_through_the_ages:block/inverter_top",
+    "down": "electricity_through_the_ages:block/inverter_side"
   }
 }

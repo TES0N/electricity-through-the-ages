@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "electricity_through_the_ages:block/boiler_firebox"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/boiler_firebox_on"
+    }
+  }
+}

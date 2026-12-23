@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
       "model": "electricity_through_the_ages:block/modern_wind_turbine"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/modern_wind_turbine_on"
     }
   }
 }

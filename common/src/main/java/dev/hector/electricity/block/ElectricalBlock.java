@@ -1,11 +1,15 @@
 package dev.hector.electricity.block;
 
+import dev.hector.electricity.client.ClientAccess;
+import dev.hector.electricity.client.GeneratorEffects;
+import dev.hector.electricity.multiblock.Multiblocks;
 import dev.hector.electricity.progress.ElectricProgress;
 import dev.hector.electricity.registry.ModContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -17,21 +21,48 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public class ElectricalBlock extends Block implements EntityBlock {
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    private static final ThreadLocal<Boolean> NEXT_LIT = ThreadLocal.withInitial(() -> false);
+
     private final String machineId;
     private final dev.hector.electricity.engine.Tier tier;
+    private final boolean litMachine;
+
+    public static void prepare(boolean litMachine) {
+        NEXT_LIT.set(litMachine);
+    }
 
     public ElectricalBlock(Properties properties, String machineId, dev.hector.electricity.engine.Tier tier) {
         super(properties);
         this.machineId = machineId;
         this.tier = tier;
+        this.litMachine = NEXT_LIT.get();
+        NEXT_LIT.set(false);
+        if (litMachine) {
+            registerDefaultState(stateDefinition.any().setValue(LIT, false));
+        }
     }
 
     public String machineId() {
         return machineId;
+    }
+
+    public boolean litMachine() {
+        return litMachine;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        if (NEXT_LIT.get()) {
+            builder.add(LIT);
+        }
     }
 
     @Override
@@ -60,17 +91,49 @@ public class ElectricalBlock extends Block implements EntityBlock {
             return;
         }
         ElectricProgress.add(serverLevel, player, 4, "place:" + machineId);
+        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+            CableBlock.refreshAt(level, pos.relative(direction));
+        }
+        if (Multiblocks.isController(machineId)) {
+            Multiblocks.refresh(level, pos, machineId, player);
+            player.sendSystemMessage(Component.literal(Multiblocks.inspect(level, pos, machineId)));
+        }
+    }
+
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+            CableBlock.refreshAt(level, pos.relative(direction));
+        }
+        if (Multiblocks.isController(machineId)) {
+            Multiblocks.setPartsLit(level, pos, machineId, false);
+        }
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (litMachine && state.getValue(LIT)) {
+            GeneratorEffects.animate(level, pos, machineId, random);
+        }
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (level.isClientSide()) {
+            if (Multiblocks.isGenerator(machineId)) {
+                ClientAccess.openMachine(pos);
+            }
             return InteractionResult.SUCCESS;
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof ElectricalBlockEntity electrical) {
             if (machineId.equals("hand_crank_generator")) {
                 electrical.addFuel(80);
+            }
+            if (Multiblocks.isController(machineId)) {
+                Multiblocks.refresh(level, pos, machineId, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+                player.sendSystemMessage(Component.literal(Multiblocks.inspect(level, pos, machineId)));
             }
             player.sendSystemMessage(Component.literal(electrical.statusLine()));
         }
@@ -79,6 +142,13 @@ public class ElectricalBlock extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hitResult) {
+        if (stack.is(item -> item.is(ModContent.id("engineers_hammer"))) && Multiblocks.isController(machineId)) {
+            if (!level.isClientSide()) {
+                Multiblocks.refresh(level, pos, machineId, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+                player.sendSystemMessage(Component.literal(Multiblocks.inspect(level, pos, machineId)));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }

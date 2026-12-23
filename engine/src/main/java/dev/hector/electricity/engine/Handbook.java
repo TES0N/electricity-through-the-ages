@@ -8,8 +8,13 @@ public final class Handbook {
     private Handbook() {
     }
 
-    public record Page(String title, List<String> lines) {
+    public record Page(String title, List<String> lines, String section, String icon, List<String> diagram) {
+        public Page(String title, List<String> lines) {
+            this(title, lines, sectionOf(title), iconOf(title), List.of());
+        }
     }
+
+    public static final List<String> SECTIONS = List.of("Progression", "Ore & Crafting", "Multiblocks", "Generators & Power");
 
     public static List<Page> pages(int electricityLevel) {
         List<Page> pages = new ArrayList<>();
@@ -41,9 +46,17 @@ public final class Handbook {
                 "Match the machine to DC or AC. The wrong type makes it stop or run badly.",
                 "Too little voltage makes a machine slow. Too much voltage can damage it.",
                 "Do not exceed a wire's current rating. Fuses and breakers cut the circuit before it burns.",
-                "Insulate outdoor wire. Bare wire is only for the first experiments.",
+                "Use the cable that matches the machine port. DC, single-phase, and three-phase cables never join each other.",
                 "A transformer is for AC only. Use a rectifier to turn AC into DC, and an inverter to turn DC into AC.",
                 "Conversion loses about 8 percent of the power."
+        )));
+        pages.add(new Page("Cables and phases", List.of(
+                "DC cable has two conductors, positive and negative. Use it for piles, batteries, dynamos, and DC machines.",
+                "AC single-phase cable is the household cable. Street lights and most single-phase machines use it.",
+                "AC three-phase cable has three conductors. Alternators, industrial generators, and transmission lines use it.",
+                "Tesla and Westinghouse made three-phase practical. A step-down transformer or AC distribution panel steps three-phase down to single-phase for homes.",
+                "A rectifier turns single-phase AC into DC. An inverter turns DC into single-phase AC. An HVDC converter bridges three-phase and DC.",
+                "A newly placed cable is a straight run. It opens another side only when a matching cable or machine port touches that side."
         )));
         pages.add(new Page("Voltage levels", List.of(
                 "Low voltage: up to 120 V. Piles, batteries, lamps, motors, household machines.",
@@ -83,6 +96,43 @@ public final class Handbook {
             pages.add(new Page(familyName(family) + " generators", lines));
         }
 
+        pages.add(new Page("Steam turbine multiblock", List.of(
+                "Steam Turbine multiblock, 3 by 2 by 2.",
+                "Bottom: firebox, turbine, firebox / casing, coil, casing.",
+                "Top: exhaust, coil, exhaust / casing, coil, casing.",
+                "F firebox, C turbine, S casing, K coil, E exhaust."
+        ), "Multiblocks", "steam_turbine", List.of(
+                "FCF",
+                "SKS",
+                "EKE",
+                "SKS"
+        )));
+        pages.add(new Page("Combustion generator multiblock", List.of(
+                "Diesel, gas-engine, modern combustion, and modern gas generators use the same 3 by 2 by 2 frame.",
+                "Bottom layer: Radiator Vent, controller, Radiator Vent, then Steel Machine Casing, Engine Block, Steel Machine Casing.",
+                "Top layer: Exhaust Pipe, Copper Coil Block, Exhaust Pipe, then Steel Machine Casing, Copper Coil Block, Steel Machine Casing.",
+                "The controller burns coal, charcoal, or a coal block only after the frame is assembled.",
+                "Right-click or use an Engineer's Hammer to check the structure.",
+                "R radiator, D controller, S casing, E engine, P pipe, K coil."
+        ), "Multiblocks", "diesel_generator", List.of(
+                "RDR",
+                "SES",
+                "PKP",
+                "SKS"
+        )));
+        pages.add(new Page("Industrial wind turbine", List.of(
+                "The Modern Wind Turbine is the hub. Place five Steel Tower Posts directly below it.",
+                "The hub needs clear sky. Output rises with altitude.",
+                "Right-click the hub, or use an Engineer's Hammer, to see whether the tower is complete.",
+                "Early windmill dynamos and wind alternators stay single blocks."
+        ), "Multiblocks", "modern_wind_turbine", List.of(
+                "H",
+                "P",
+                "P",
+                "P",
+                "P",
+                "P"
+        )));
         pages.add(new Page("Nuclear power", List.of(
                 "This mod has no nuclear material of its own.",
                 "If another installed mod adds uranium or a known nuclear mod is loaded, a peaceful reactor can be crafted.",
@@ -111,6 +161,48 @@ public final class Handbook {
             }
         }
         return "All tiers unlocked";
+    }
+
+    private static String sectionOf(String title) {
+        if (title.contains("multiblock") || title.contains("Industrial wind") || title.contains("Multiblock")) {
+            return "Multiblocks";
+        }
+        if (title.contains("mineral") || title.contains("ore") || title.contains("recipes") || title.contains("Ore")) {
+            return "Ore & Crafting";
+        }
+        if (title.contains("Batter") || title.contains("generator") || title.contains("Nuclear") || title.contains("nuclear")
+                || title.contains("Cables") || title.contains("phases")) {
+            return "Generators & Power";
+        }
+        return "Progression";
+    }
+
+    private static String iconOf(String title) {
+        if (title.contains("Steam turbine")) {
+            return "steam_turbine";
+        }
+        if (title.contains("Combustion")) {
+            return "diesel_generator";
+        }
+        if (title.contains("wind")) {
+            return "modern_wind_turbine";
+        }
+        if (title.contains("ore") || title.contains("mineral")) {
+            return "raw_voltaite";
+        }
+        if (title.contains("Cables") || title.contains("phases")) {
+            return "dc_cable";
+        }
+        if (title.contains("Batter")) {
+            return "lead_acid_battery";
+        }
+        if (title.contains("Steam")) {
+            return "steam_dynamo";
+        }
+        if (title.contains("Solar")) {
+            return "silicon_solar_panel";
+        }
+        return "electrician_handbook";
     }
 
     private static String familyName(String family) {

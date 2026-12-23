@@ -8,7 +8,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "electricity_through_the_ages:high_voltage_cable"
+          "name": "electricity_through_the_ages:ac_three_phase_cable"
         }
       ],
       "rolls": 1

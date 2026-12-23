@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "electricity_through_the_ages:block/rubber_insulated_wire_block"
+    "model": "electricity_through_the_ages:item/rubber_insulated_wire_block"
   }
 }

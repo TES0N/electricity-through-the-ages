@@ -135,7 +135,7 @@ public final class NetworkSolver {
             return supply.voltage();
         }
         if (stepDown) {
-            return Math.max(1.0, supply.voltage() / 10.0);
+            return Math.max(1.0, Math.min(120.0, supply.voltage() / 2.0));
         }
         if (stepUp) {
             return transmissionVoltage;

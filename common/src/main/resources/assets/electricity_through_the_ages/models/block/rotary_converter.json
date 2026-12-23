@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "electricity_through_the_ages:block/rotary_converter"
+    "particle": "electricity_through_the_ages:block/rotary_converter_side",
+    "north": "electricity_through_the_ages:block/rotary_converter_front",
+    "south": "electricity_through_the_ages:block/rotary_converter_side",
+    "east": "electricity_through_the_ages:block/rotary_converter_side",
+    "west": "electricity_through_the_ages:block/rotary_converter_side",
+    "up": "electricity_through_the_ages:block/rotary_converter_top",
+    "down": "electricity_through_the_ages:block/rotary_converter_side"
   }
 }

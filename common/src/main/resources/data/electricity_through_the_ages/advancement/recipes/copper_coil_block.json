@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_iron_plate": {
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:iron_plate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "electricity_through_the_ages:copper_coil_block"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_iron_plate"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "electricity_through_the_ages:copper_coil_block"
+    ]
+  }
+}

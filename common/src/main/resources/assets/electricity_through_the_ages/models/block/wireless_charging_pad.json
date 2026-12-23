@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "electricity_through_the_ages:block/wireless_charging_pad"
+    "particle": "electricity_through_the_ages:block/wireless_charging_pad_side",
+    "north": "electricity_through_the_ages:block/wireless_charging_pad_front",
+    "south": "electricity_through_the_ages:block/wireless_charging_pad_side",
+    "east": "electricity_through_the_ages:block/wireless_charging_pad_side",
+    "west": "electricity_through_the_ages:block/wireless_charging_pad_side",
+    "up": "electricity_through_the_ages:block/wireless_charging_pad_top",
+    "down": "electricity_through_the_ages:block/wireless_charging_pad_side"
   }
 }

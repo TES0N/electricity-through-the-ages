@@ -15,6 +15,13 @@ public final class ClientAccess {
         handbookOpener.run();
     }
 
+    public static void openMachine(net.minecraft.core.BlockPos pos) {
+        var minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft != null) {
+            minecraft.setScreenAndShow(new MachineScreen(pos));
+        }
+    }
+
     public static void refreshHandbook() {
         var minecraft = net.minecraft.client.Minecraft.getInstance();
         if (minecraft != null && minecraft.gui.screen() instanceof HandbookScreen screen) {

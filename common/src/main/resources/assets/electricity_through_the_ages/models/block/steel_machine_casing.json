@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "electricity_through_the_ages:block/steel_machine_casing_side",
+    "north": "electricity_through_the_ages:block/steel_machine_casing_front",
+    "south": "electricity_through_the_ages:block/steel_machine_casing_side",
+    "east": "electricity_through_the_ages:block/steel_machine_casing_side",
+    "west": "electricity_through_the_ages:block/steel_machine_casing_side",
+    "up": "electricity_through_the_ages:block/steel_machine_casing_top",
+    "down": "electricity_through_the_ages:block/steel_machine_casing_side"
+  }
+}

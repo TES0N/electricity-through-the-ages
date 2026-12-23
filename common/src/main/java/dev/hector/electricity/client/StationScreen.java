@@ -2,11 +2,14 @@ package dev.hector.electricity.client;
 
 import dev.hector.electricity.engine.RecipeSpec;
 import dev.hector.electricity.menu.StationMenu;
+import dev.hector.electricity.registry.ModContent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class StationScreen extends AbstractContainerScreen<StationMenu> {
     public StationScreen(StationMenu menu, Inventory inventory, Component title) {
@@ -18,6 +21,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     @Override
     protected void init() {
         super.init();
+        this.leftPos = 8;
         addRenderableWidget(Button.builder(Component.literal("Previous"), button -> click(StationMenu.BUTTON_PREVIOUS))
                 .bounds(leftPos + 10, topPos + 114, 70, 20)
                 .build());
@@ -37,36 +41,41 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
 
     @Override
     public void extractContents(GuiGraphicsExtractor graphics) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF2B2118);
-        graphics.fill(leftPos + 6, topPos + 18, leftPos + imageWidth - 6, topPos + 110, 0xFF1A140F);
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xF01B1F27);
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + 2, 0xFFC4843A);
+        graphics.fill(leftPos + 6, topPos + 18, leftPos + imageWidth - 6, topPos + 110, 0xFF12161C);
         for (var slot : menu.slots) {
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
-            graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF1A140F);
-            graphics.fill(x, y, x + 16, y + 16, 0xFF8A8175);
+            graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF0C1014);
+            graphics.fill(x, y, x + 16, y + 16, 0xFF2A333E);
         }
         super.extractContents(graphics);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics) {
-        graphics.text(font, title, 10, 6, 0xFFF4E4C4);
-        graphics.text(font, "Level " + menu.electricityLevel() + " / needs " + menu.tier().requiredLevel(), 10, 20, 0xFFD0D0D0);
+        graphics.text(font, title, 10, 6, 0xFFE8F7FA);
+        graphics.text(font, "Level " + menu.electricityLevel() + " / needs " + menu.tier().requiredLevel(), 10, 20, 0xFF9AD7DE);
         RecipeSpec recipe = menu.selectedRecipe();
         if (recipe == null) {
             graphics.text(font, "No recipes at this station.", 10, 38, 0xFFE0E0E0);
         } else {
             int index = Math.floorMod(menu.selected(), Math.max(1, menu.recipes().size()));
             String result = recipe.resultCount() + " " + pretty(recipe.resultId());
-            graphics.text(font, (index + 1) + " / " + menu.recipes().size() + "   " + result, 10, 36, 0xFFFFFFFF);
-            int y = 50;
-            for (var line : font.split(Component.literal("Needs " + recipe.materialsLine()), 226)) {
-                graphics.text(font, line, 10, y, 0xFFE6D3A3);
+            Item icon = ModContent.ITEMS.get(recipe.resultId());
+            if (icon != null) {
+                graphics.item(new ItemStack(icon), 10, 34);
+            }
+            graphics.text(font, (index + 1) + " / " + menu.recipes().size() + "   " + result, 30, 38, 0xFFFFFFFF);
+            int y = 52;
+            for (var line : font.split(Component.literal("Needs " + recipe.materialsLine()), 200)) {
+                graphics.text(font, line, 10, y, 0xFFFFD089);
                 y += 10;
             }
             if (!recipe.note().isBlank() && y < 106) {
                 for (var line : font.split(Component.literal(recipe.note()), 226)) {
-                    graphics.text(font, line, 10, y, 0xFFB8C7B0);
+                    graphics.text(font, line, 10, y, 0xFFB7C7C4);
                     y += 10;
                     if (y > 106) {
                         break;
@@ -74,7 +83,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
                 }
             }
         }
-        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFFD0D0D0);
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFFD0D7DE);
     }
 
     private static String pretty(String id) {

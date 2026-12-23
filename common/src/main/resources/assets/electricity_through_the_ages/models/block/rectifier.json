@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "electricity_through_the_ages:block/rectifier"
+    "particle": "electricity_through_the_ages:block/rectifier_side",
+    "north": "electricity_through_the_ages:block/rectifier_front",
+    "south": "electricity_through_the_ages:block/rectifier_side",
+    "east": "electricity_through_the_ages:block/rectifier_side",
+    "west": "electricity_through_the_ages:block/rectifier_side",
+    "up": "electricity_through_the_ages:block/rectifier_top",
+    "down": "electricity_through_the_ages:block/rectifier_side"
   }
 }

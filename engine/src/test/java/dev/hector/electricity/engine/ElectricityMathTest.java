@@ -113,8 +113,9 @@ class ElectricityMathTest {
                 2,
                 new NetworkSolver.Transformers(false, true)
         );
-        assertTrue(solution.loads().getFirst().deliveredVoltage() < 40.0);
-        assertEquals(LoadStatus.NO_POWER, solution.loads().getFirst().status());
+        assertEquals(120.0, solution.loads().getFirst().deliveredVoltage(), 2.0);
+        assertTrue(solution.loads().getFirst().deliveredVoltage() < 200.0);
+        assertTrue(solution.loads().getFirst().status() != LoadStatus.RUNNING);
     }
 
     @Test

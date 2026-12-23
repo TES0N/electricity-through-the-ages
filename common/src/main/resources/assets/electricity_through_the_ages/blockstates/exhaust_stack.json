@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "electricity_through_the_ages:block/exhaust_stack"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/exhaust_stack_on"
+    }
+  }
+}

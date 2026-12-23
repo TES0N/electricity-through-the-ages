@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
       "model": "electricity_through_the_ages:block/silicon_solar_panel"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/silicon_solar_panel_on"
     }
   }
 }

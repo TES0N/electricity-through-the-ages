@@ -1,5 +1,7 @@
 package dev.hector.electricity.block;
 
+import dev.hector.electricity.cable.CableMigration;
+import dev.hector.electricity.cable.CablePorts;
 import dev.hector.electricity.craft.Metalworking;
 import dev.hector.electricity.engine.BatterySpec;
 import dev.hector.electricity.engine.Catalogs;
@@ -7,6 +9,7 @@ import dev.hector.electricity.engine.CurrentKind;
 import dev.hector.electricity.engine.GeneratorSpec;
 import dev.hector.electricity.engine.NetworkSolver;
 import dev.hector.electricity.engine.WireMaterial;
+import dev.hector.electricity.multiblock.Multiblocks;
 import dev.hector.electricity.progress.ElectricProgress;
 import dev.hector.electricity.registry.ModContent;
 import net.minecraft.core.BlockPos;
@@ -21,6 +24,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -47,9 +53,13 @@ public class ElectricalBlockEntity extends BlockEntity {
         return "unknown";
     }
 
+    public int fuelTicks() {
+        return fuelTicks;
+    }
+
     public void addFuel(int ticks) {
         fuelTicks += ticks;
-        setChanged();
+        sync();
     }
 
     public boolean acceptFuel(ItemStack stack) {
@@ -60,7 +70,7 @@ public class ElectricalBlockEntity extends BlockEntity {
         }
         if (stack.is(holder -> holder.value() == Items.COAL || holder.value() == Items.CHARCOAL || holder.value() == Items.COAL_BLOCK)) {
             fuelTicks += stack.is(holder -> holder.value() == Items.COAL_BLOCK) ? 1600 : 200;
-            setChanged();
+            sync();
             return true;
         }
         return false;
@@ -68,7 +78,7 @@ public class ElectricalBlockEntity extends BlockEntity {
 
     public void insertRod() {
         rodInserted = true;
-        setChanged();
+        sync();
     }
 
     public boolean crush(Player player, ItemStack stack) {
@@ -110,7 +120,19 @@ public class ElectricalBlockEntity extends BlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, ElectricalBlockEntity entity) {
-        if (!(level instanceof ServerLevel serverLevel) || serverLevel.getGameTime() % 10 != 0) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        if (entity.getBlockState().getBlock() instanceof CableBlock cable) {
+            if (cable.legacy()) {
+                CableMigration.migrateIfLegacy(serverLevel, pos);
+                return;
+            }
+            if (serverLevel.getGameTime() % 10 == 0) {
+                CableBlock.refreshAt(serverLevel, pos);
+            }
+        }
+        if (serverLevel.getGameTime() % 10 != 0) {
             return;
         }
         if (!entity.isNetworkLeader(serverLevel)) {
@@ -142,7 +164,10 @@ public class ElectricalBlockEntity extends BlockEntity {
             found.add(current);
             for (Direction direction : Direction.values()) {
                 BlockPos next = current.relative(direction);
-                if (seen.add(next) && level.getBlockEntity(next) instanceof ElectricalBlockEntity) {
+                if (!seen.add(next) || !(level.getBlockEntity(next) instanceof ElectricalBlockEntity)) {
+                    continue;
+                }
+                if (CablePorts.linked(level.getBlockState(current), direction, level.getBlockState(next))) {
                     queue.add(next);
                 }
             }
@@ -163,6 +188,8 @@ public class ElectricalBlockEntity extends BlockEntity {
         boolean rotary = false;
         boolean stepUp = false;
         boolean stepDown = false;
+        boolean distribution = false;
+        boolean hvdc = false;
 
         for (BlockPos pos : network) {
             if (level.getBlockEntity(pos) instanceof ElectricalBlockEntity node) {
@@ -172,8 +199,11 @@ public class ElectricalBlockEntity extends BlockEntity {
                 rotary |= id.equals("rotary_converter");
                 stepUp |= id.equals("step_up_transformer");
                 stepDown |= id.equals("step_down_transformer");
+                distribution |= id.equals("ac_distribution_panel");
+                hvdc |= id.equals("hvdc_converter");
             }
         }
+        boolean bridgeToSingle = stepDown || distribution;
 
         for (BlockPos pos : network) {
             if (!(level.getBlockEntity(pos) instanceof ElectricalBlockEntity node)) {
@@ -181,17 +211,18 @@ public class ElectricalBlockEntity extends BlockEntity {
             }
             String id = node.machineId();
             wire = betterWire(wire, id);
-            if (id.endsWith("wire_block") || id.equals("high_voltage_cable") || id.equals("transmission_pylon")) {
+            if (CablePorts.isCable(id) || id.equals("transmission_pylon")) {
                 wires++;
             }
             double output = node.currentOutput(level, pos);
             GeneratorSpec generator = Catalogs.GENERATORS.stream().filter(spec -> spec.id().equals(id)).findFirst().orElse(null);
+            node.setRunning(level, pos, output > 0);
             if (generator != null && output > 0) {
                 sources.add(new NetworkSolver.Source(generator.kind(), generator.voltage(), output, 60));
                 running = true;
                 if (node.fuelTicks > 0) {
                     node.fuelTicks = Math.max(0, node.fuelTicks - 10);
-                    node.setChanged();
+                    node.sync();
                 }
             }
             if (id.equals("voltaic_pile") || id.equals("galvanic_cell") || id.equals("daniell_cell")) {
@@ -229,21 +260,35 @@ public class ElectricalBlockEntity extends BlockEntity {
 
         List<NetworkSolver.Source> converted = new ArrayList<>(sources);
         for (NetworkSolver.Source source : sources) {
-            if ((rectifier || rotary) && source.kind() == CurrentKind.AC) {
-                double kept = rotary && !rectifier ? 0.85 : 1.0 - dev.hector.electricity.engine.ElectricityMath.CONVERTER_LOSS;
-                converted.add(new NetworkSolver.Source(CurrentKind.DC, source.voltage(), source.maxWatts() * kept, 60));
+            if ((rectifier || rotary || hvdc) && source.kind() == CurrentKind.AC) {
+                double kept = rotary && !rectifier && !hvdc ? 0.85 : 1.0 - dev.hector.electricity.engine.ElectricityMath.CONVERTER_LOSS;
+                double dcVoltage = bridgeToSingle && !stepUp ? Math.min(120.0, source.voltage() / 2.0) : source.voltage();
+                converted.add(new NetworkSolver.Source(CurrentKind.DC, dcVoltage, source.maxWatts() * kept, 60));
             }
             if ((inverter || rotary) && source.kind() == CurrentKind.DC) {
                 double kept = rotary && !inverter ? 0.85 : 1.0 - dev.hector.electricity.engine.ElectricityMath.CONVERTER_LOSS;
                 converted.add(new NetworkSolver.Source(CurrentKind.AC, source.voltage(), source.maxWatts() * kept, 60));
             }
         }
+        boolean threePhaseSource = sources.stream().anyMatch(source -> source.kind() == CurrentKind.AC);
+        boolean dcSource = sources.stream().anyMatch(source -> source.kind() == CurrentKind.DC);
+        boolean singlePhaseSupply = (threePhaseSource && bridgeToSingle) || (dcSource && (inverter || rotary));
+        boolean dcSupply = dcSource || (singlePhaseSupply && (rectifier || rotary)) || (threePhaseSource && hvdc);
+        List<NetworkSolver.Load> served = new ArrayList<>();
+        List<String> blocked = new ArrayList<>();
+        for (NetworkSolver.Load load : loads) {
+            if (phaseAllows(load.name(), dcSupply, singlePhaseSupply, threePhaseSource)) {
+                served.add(load);
+            } else {
+                blocked.add(load.name());
+            }
+        }
         NetworkSolver.Solution solution = NetworkSolver.solve(
                 converted,
-                loads,
+                served,
                 wire,
                 Math.max(1, wires),
-                new NetworkSolver.Transformers(stepUp, stepDown)
+                new NetworkSolver.Transformers(stepUp, bridgeToSingle)
         );
         double used = solution.loads().stream().mapToDouble(NetworkSolver.LoadResult::deliveredWatts).sum();
         double produced = sources.stream().mapToDouble(NetworkSolver.Source::maxWatts).sum();
@@ -274,7 +319,9 @@ public class ElectricalBlockEntity extends BlockEntity {
                         .filter(result -> result.name().equals(node.machineId()))
                         .findFirst()
                         .map(result -> result.status().message() + String.format(" (%.0f V, %.0f W)", result.deliveredVoltage(), result.deliveredWatts()))
-                        .orElse(String.format(
+                        .orElse(blocked.contains(node.machineId())
+                                ? "No power: this machine needs its own cable type"
+                                : String.format(
                                 "%s %.0f V, line %.0f V, %.1f A, loss %.0f W",
                                 solution.kind(),
                                 solution.deliveredVoltage(),
@@ -290,7 +337,7 @@ public class ElectricalBlockEntity extends BlockEntity {
                     reading = reading + " | transformers change AC only";
                 }
                 node.status = reading;
-                node.setChanged();
+                node.sync();
             }
         }
 
@@ -312,6 +359,12 @@ public class ElectricalBlockEntity extends BlockEntity {
             boolean sky = level.canSeeSky(pos.above()) && level.isBrightOutside() && !level.isRaining();
             return sky ? generator.watts() : 0;
         }
+        if (Multiblocks.isController(id) && !Multiblocks.isFormed(level, pos, id)) {
+            return 0;
+        }
+        if (id.equals("modern_wind_turbine")) {
+            return generator.watts() * Multiblocks.windScale(pos);
+        }
         if (id.contains("wind")) {
             return level.canSeeSky(pos.above()) ? generator.watts() : generator.watts() * 0.15;
         }
@@ -328,6 +381,20 @@ public class ElectricalBlockEntity extends BlockEntity {
             return generator.watts();
         }
         return fuelTicks > 0 ? generator.watts() : 0;
+    }
+
+    private void setRunning(ServerLevel level, BlockPos pos, boolean runningNow) {
+        Multiblocks.setLit(level, pos, runningNow);
+        if (Multiblocks.isController(machineId())) {
+            Multiblocks.setPartsLit(level, pos, machineId(), runningNow);
+        }
+    }
+
+    private void sync() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
     }
 
     private boolean drivenByNeighbor(ServerLevel level, BlockPos pos) {
@@ -367,17 +434,30 @@ public class ElectricalBlockEntity extends BlockEntity {
 
     private static WireMaterial betterWire(WireMaterial current, String id) {
         WireMaterial candidate = switch (id) {
-            case "copper_wire_block" -> WireMaterial.BARE_COPPER;
+            case "copper_wire_block", "dc_cable" -> WireMaterial.RUBBER_COPPER;
             case "insulated_copper_wire_block" -> WireMaterial.INSULATED_COPPER;
-            case "rubber_insulated_wire_block" -> WireMaterial.RUBBER_COPPER;
+            case "rubber_insulated_wire_block", "ac_single_phase_cable" -> WireMaterial.RUBBER_COPPER;
             case "voltaite_wire_block" -> WireMaterial.VOLTAITE;
-            case "high_voltage_cable", "transmission_pylon" -> WireMaterial.HIGH_VOLTAGE;
+            case "high_voltage_cable", "ac_three_phase_cable", "transmission_pylon" -> WireMaterial.THREE_PHASE;
             default -> current;
         };
         return candidate.ohmsPerBlock() < current.ohmsPerBlock() ? candidate : current;
     }
 
     private record LoadSpec(CurrentKind kind, double voltage, double watts) {
+    }
+
+    private static boolean phaseAllows(String id, boolean dcSupply, boolean singlePhaseSupply, boolean threePhaseSource) {
+        if (CablePorts.threePhaseLoad(id)) {
+            return threePhaseSource;
+        }
+        if (id.equals("street_light")) {
+            return singlePhaseSupply;
+        }
+        if (id.equals("universal_motor")) {
+            return dcSupply || singlePhaseSupply;
+        }
+        return dcSupply;
     }
 
     private static LoadSpec loadOf(String id) {
@@ -411,6 +491,16 @@ public class ElectricalBlockEntity extends BlockEntity {
         storedWattSeconds = input.getDoubleOr("stored", 0);
         rodInserted = input.getBooleanOr("rod", false);
         status = input.getString("status").orElse("Idle");
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     public static String itemId(ItemStack stack) {

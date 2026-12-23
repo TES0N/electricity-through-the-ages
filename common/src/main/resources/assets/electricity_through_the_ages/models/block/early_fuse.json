@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "electricity_through_the_ages:block/early_fuse"
+    "particle": "electricity_through_the_ages:block/early_fuse_side",
+    "north": "electricity_through_the_ages:block/early_fuse_front",
+    "south": "electricity_through_the_ages:block/early_fuse_side",
+    "east": "electricity_through_the_ages:block/early_fuse_side",
+    "west": "electricity_through_the_ages:block/early_fuse_side",
+    "up": "electricity_through_the_ages:block/early_fuse_top",
+    "down": "electricity_through_the_ages:block/early_fuse_side"
   }
 }

@@ -8,7 +8,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "electricity_through_the_ages:voltaite_wire_block"
+          "name": "electricity_through_the_ages:dc_cable"
         }
       ],
       "rolls": 1

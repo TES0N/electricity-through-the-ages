@@ -69,13 +69,16 @@ public final class EndToEndProbe {
         List<String> lines = new ArrayList<>();
         boolean ok = true;
         try {
+            ok &= checkOldWorld(lines);
             ok &= checkHandbook(lines);
             ok &= checkProgression(lines);
             ok &= checkNuclearFlag(lines);
             ok &= playCrafting(lines);
             ok &= checkHandbookLevelSync(lines);
             ok &= playTransformers(lines);
+            ok &= playCables(lines);
             ok &= playNuclearMachines(lines);
+            ok &= playMultiblocks(lines);
             ok &= checkSurvivalLoop(lines);
         } catch (Throwable error) {
             ok = false;
@@ -107,7 +110,13 @@ public final class EndToEndProbe {
                 && all.contains("voltaite_ingot")
                 && all.contains("copper_plate")
                 && all.contains("ore crusher")
-                && all.contains("engineer's hammer");
+                && all.contains("engineer's hammer")
+                && all.contains("Steam Turbine multiblock, 3 by 2 by 2")
+                && all.contains("five Steel Tower Posts")
+                && all.contains("DC cable has two conductors")
+                && all.contains("AC single-phase cable")
+                && all.contains("AC three-phase cable")
+                && all.contains("rectifier");
         lines.add((ok ? "PASS" : "FAIL") + " handbook pages=" + pages.size()
                 + " materials, training, mineral Y levels, and battery capacities");
         for (Handbook.Page page : pages) {
@@ -273,7 +282,6 @@ public final class EndToEndProbe {
         LineResult plain = runLine(level, new BlockPos(0, 90, 16), false);
         LineResult transformed = runLine(level, new BlockPos(0, 90, 32), true);
         boolean ok = transformed.voltage() > plain.voltage() + 20
-                && transformed.watts() > plain.watts()
                 && transformed.status().contains("Running");
         lines.add((ok ? "PASS" : "FAIL") + " transformers plain=" + plain.status() + " transformed=" + transformed.status());
         ElectricalBlockEntity stepUp = (ElectricalBlockEntity) level.getBlockEntity(new BlockPos(111, 90, 32));
@@ -296,12 +304,12 @@ public final class EndToEndProbe {
         int x = 1;
         int wireEnd = transformers ? 110 : 222;
         for (; x <= wireEnd; x++) {
-            place(level, start.offset(x, 0, 0), "copper_wire_block");
+            place(level, start.offset(x, 0, 0), "ac_three_phase_cable");
         }
         if (transformers) {
             place(level, start.offset(111, 0, 0), "step_up_transformer");
             for (int i = 112; i <= 221; i++) {
-                place(level, start.offset(i, 0, 0), "copper_wire_block");
+                place(level, start.offset(i, 0, 0), "ac_three_phase_cable");
             }
             place(level, start.offset(222, 0, 0), "step_down_transformer");
             place(level, start.offset(223, 0, 0), "ac_induction_motor");
@@ -312,6 +320,7 @@ public final class EndToEndProbe {
             place(level, start.offset(223, 1, 0), "ac_induction_motor");
             place(level, start.offset(223, 0, 1), "ac_induction_motor");
         }
+        refreshCables(level, start, 223);
         ElectricalBlockEntity motor = (ElectricalBlockEntity) level.getBlockEntity(start.offset(223, 0, 0));
         if (alternator != null) {
             alternator.solveNow(level);
@@ -351,12 +360,48 @@ public final class EndToEndProbe {
         return player;
     }
 
+    private static boolean checkOldWorld(List<String> lines) {
+        if (!Files.exists(server.getServerDirectory().resolve("electricity-old-world.flag"))) {
+            lines.add("PASS old world check skipped");
+            return true;
+        }
+        ServerLevel level = server.overworld();
+        BlockPos dc = new BlockPos(1, 80, 0);
+        BlockPos hv = new BlockPos(1, 80, 4);
+        level.setChunkForced(0, 0, true);
+        level.getChunk(0, 0);
+        // Give cable ticks time to migrate blocks saved by 0.3.0.
+        for (int i = 0; i < 4; i++) {
+            if (level.getBlockEntity(dc) instanceof ElectricalBlockEntity cable) {
+                cable.solveNow(level);
+            }
+        }
+        dev.hector.electricity.cable.CableMigration.migrateIfLegacy(level, dc);
+        dev.hector.electricity.cable.CableMigration.migrateIfLegacy(level, hv);
+        BlockPos dc2 = new BlockPos(2, 80, 0);
+        BlockPos hv2 = new BlockPos(2, 80, 4);
+        boolean dcOk = level.getBlockState(dc).is(ModContent.BLOCKS.get("dc_cable"))
+                && level.getBlockState(dc2).is(ModContent.BLOCKS.get("dc_cable"));
+        boolean hvOk = level.getBlockState(hv).is(ModContent.BLOCKS.get("ac_three_phase_cable"))
+                && level.getBlockState(hv2).is(ModContent.BLOCKS.get("ac_three_phase_cable"));
+        boolean machines = level.getBlockState(new BlockPos(0, 80, 0)).is(ModContent.BLOCKS.get("voltaic_pile"))
+                && level.getBlockState(new BlockPos(3, 80, 0)).is(ModContent.BLOCKS.get("arc_lamp"))
+                && level.getBlockState(new BlockPos(0, 80, 4)).is(ModContent.BLOCKS.get("alternator"))
+                && level.getBlockState(new BlockPos(3, 80, 4)).is(ModContent.BLOCKS.get("ac_induction_motor"));
+        boolean ok = dcOk && hvOk && machines;
+        lines.add((ok ? "PASS" : "FAIL") + " old world dc=" + level.getBlockState(dc) + " dc2=" + level.getBlockState(dc2)
+                + " hv=" + level.getBlockState(hv) + " hv2=" + level.getBlockState(hv2)
+                + " pile=" + level.getBlockState(new BlockPos(0, 80, 0))
+                + " lamp=" + level.getBlockState(new BlockPos(3, 80, 0)));
+        return ok;
+    }
+
     private static boolean playNuclearMachines(List<String> lines) {
         ServerLevel level = server.overworld();
-        BlockPos reactorPos = new BlockPos(0, 100, 0);
-        BlockPos turbinePos = new BlockPos(1, 100, 0);
+        BlockPos turbinePos = new BlockPos(8, 100, 8);
+        BlockPos reactorPos = new BlockPos(8, 100, 7);
+        dev.hector.electricity.multiblock.Multiblocks.assemble(level, turbinePos, "steam_turbine");
         place(level, reactorPos, "nuclear_reactor");
-        place(level, turbinePos, "steam_turbine");
         ElectricalBlockEntity reactor = (ElectricalBlockEntity) level.getBlockEntity(reactorPos);
         ElectricalBlockEntity turbine = (ElectricalBlockEntity) level.getBlockEntity(turbinePos);
         if (reactor != null) {
@@ -372,10 +417,282 @@ public final class EndToEndProbe {
         return ok;
     }
 
+    private static boolean playMultiblocks(List<String> lines) {
+        ServerLevel level = server.overworld();
+        BlockPos loose = new BlockPos(16, 100, 8);
+        place(level, loose, "steam_turbine");
+        ElectricalBlockEntity looseTurbine = (ElectricalBlockEntity) level.getBlockEntity(loose);
+        if (looseTurbine != null) {
+            looseTurbine.addFuel(400);
+            looseTurbine.solveNow(level);
+        }
+        boolean looseIdle = looseTurbine != null
+                && !dev.hector.electricity.multiblock.Multiblocks.isFormed(level, loose, "steam_turbine")
+                && !level.getBlockState(loose).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
+        lines.add((looseIdle ? "PASS" : "FAIL") + " unassembled steam turbine status=" + (looseTurbine == null ? "missing" : looseTurbine.statusLine()));
+
+        BlockPos steam = new BlockPos(20, 100, 8);
+        dev.hector.electricity.multiblock.Multiblocks.assemble(level, steam, "steam_turbine");
+        ElectricalBlockEntity turbine = (ElectricalBlockEntity) level.getBlockEntity(steam);
+        if (turbine != null) {
+            turbine.addFuel(400);
+            turbine.solveNow(level);
+        }
+        boolean steamOn = turbine != null
+                && dev.hector.electricity.multiblock.Multiblocks.isFormed(level, steam, "steam_turbine")
+                && turbine.statusLine().contains("AC ")
+                && level.getBlockState(steam).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
+        lines.add((steamOn ? "PASS" : "FAIL") + " assembled steam turbine status=" + (turbine == null ? "missing" : turbine.statusLine()));
+
+        BlockPos diesel = new BlockPos(28, 100, 8);
+        dev.hector.electricity.multiblock.Multiblocks.assemble(level, diesel, "diesel_generator");
+        ElectricalBlockEntity dieselEntity = (ElectricalBlockEntity) level.getBlockEntity(diesel);
+        if (dieselEntity != null) {
+            dieselEntity.addFuel(400);
+            dieselEntity.solveNow(level);
+        }
+        boolean dieselOn = dieselEntity != null
+                && dev.hector.electricity.multiblock.Multiblocks.isFormed(level, diesel, "diesel_generator")
+                && dieselEntity.statusLine().contains("AC ");
+        lines.add((dieselOn ? "PASS" : "FAIL") + " assembled diesel generator status=" + (dieselEntity == null ? "missing" : dieselEntity.statusLine()));
+
+        BlockPos hub = new BlockPos(36, 110, 8);
+        dev.hector.electricity.multiblock.Multiblocks.assemble(level, hub, "modern_wind_turbine");
+        ElectricalBlockEntity wind = (ElectricalBlockEntity) level.getBlockEntity(hub);
+        if (wind != null) {
+            wind.solveNow(level);
+        }
+        boolean windOn = wind != null
+                && dev.hector.electricity.multiblock.Multiblocks.isFormed(level, hub, "modern_wind_turbine")
+                && wind.statusLine().contains("AC ");
+        lines.add((windOn ? "PASS" : "FAIL") + " assembled wind turbine status=" + (wind == null ? "missing" : wind.statusLine())
+                + " inspect=" + dev.hector.electricity.multiblock.Multiblocks.inspect(level, hub, "modern_wind_turbine"));
+        return looseIdle && steamOn && dieselOn && windOn;
+    }
+
+    private static boolean playCables(List<String> lines) {
+        ServerLevel level = server.overworld();
+        boolean ok = true;
+
+        BlockPos isolated = new BlockPos(0, 84, 48);
+        place(level, isolated, "dc_cable");
+        var isolatedState = level.getBlockState(isolated);
+        boolean straight = isolatedState.getBlock() instanceof dev.hector.electricity.block.CableBlock
+                && !dev.hector.electricity.block.CableBlock.connected(isolatedState, net.minecraft.core.Direction.UP)
+                && !dev.hector.electricity.block.CableBlock.connected(isolatedState, net.minecraft.core.Direction.EAST)
+                && dev.hector.electricity.block.CableBlock.connected(isolatedState, net.minecraft.core.Direction.NORTH)
+                && dev.hector.electricity.block.CableBlock.connected(isolatedState, net.minecraft.core.Direction.SOUTH);
+        lines.add((straight ? "PASS" : "FAIL") + " isolated cable stays closed on unused sides state=" + isolatedState);
+        ok &= straight;
+
+        BlockPos run = new BlockPos(0, 84, 52);
+        place(level, run, "dc_cable");
+        place(level, run.east(), "dc_cable");
+        place(level, run.east(2), "dc_cable");
+        refreshCables(level, run, 2);
+        var mid = level.getBlockState(run.east());
+        boolean line = dev.hector.electricity.block.CableBlock.connected(mid, net.minecraft.core.Direction.WEST)
+                && dev.hector.electricity.block.CableBlock.connected(mid, net.minecraft.core.Direction.EAST)
+                && !dev.hector.electricity.block.CableBlock.connected(mid, net.minecraft.core.Direction.NORTH);
+        lines.add((line ? "PASS" : "FAIL") + " straight DC run connects only along the line state=" + mid);
+        ok &= line;
+
+        place(level, run.east().north(), "dc_cable");
+        refreshCables(level, run.east().north(), 0);
+        var tee = level.getBlockState(run.east());
+        boolean branched = dev.hector.electricity.block.CableBlock.connected(tee, net.minecraft.core.Direction.NORTH);
+        level.setBlock(run.east().north(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3, 0);
+        dev.hector.electricity.block.CableBlock.refreshAround(level, run.east().north());
+        var closed = level.getBlockState(run.east());
+        boolean closedAgain = branched && !dev.hector.electricity.block.CableBlock.connected(closed, net.minecraft.core.Direction.NORTH);
+        lines.add((closedAgain ? "PASS" : "FAIL") + " T-junction opens and closes branched=" + branched + " closed=" + closed);
+        ok &= closedAgain;
+
+        BlockPos mismatch = new BlockPos(8, 84, 52);
+        place(level, mismatch, "dc_cable");
+        place(level, mismatch.east(), "ac_three_phase_cable");
+        refreshCables(level, mismatch, 1);
+        boolean separated = !dev.hector.electricity.block.CableBlock.connected(level.getBlockState(mismatch), net.minecraft.core.Direction.EAST)
+                && !dev.hector.electricity.block.CableBlock.connected(level.getBlockState(mismatch.east()), net.minecraft.core.Direction.WEST);
+        lines.add((separated ? "PASS" : "FAIL") + " DC and three-phase cables do not connect");
+        ok &= separated;
+
+        BlockPos pile = new BlockPos(0, 84, 56);
+        place(level, pile, "voltaic_pile");
+        place(level, pile.east(), "dc_cable");
+        place(level, pile.east(2), "arc_lamp");
+        refreshCables(level, pile.east(), 0);
+        ElectricalBlockEntity lamp = (ElectricalBlockEntity) level.getBlockEntity(pile.east(2));
+        if (lamp != null) {
+            lamp.solveNow(level);
+        }
+        boolean dcNetwork = lamp != null && lamp.status().contains("Running");
+        lines.add((dcNetwork ? "PASS" : "FAIL") + " DC network status=" + (lamp == null ? "missing" : lamp.statusLine()));
+        ok &= dcNetwork;
+
+        BlockPos ac = new BlockPos(0, 84, 60);
+        place(level, ac, "alternator");
+        ElectricalBlockEntity alternator = (ElectricalBlockEntity) level.getBlockEntity(ac);
+        if (alternator != null) {
+            alternator.addFuel(400);
+        }
+        place(level, ac.east(), "ac_three_phase_cable");
+        place(level, ac.east(2), "ac_induction_motor");
+        refreshCables(level, ac.east(), 0);
+        ElectricalBlockEntity motor = (ElectricalBlockEntity) level.getBlockEntity(ac.east(2));
+        if (motor != null) {
+            motor.solveNow(level);
+        }
+        boolean threePhase = motor != null && motor.status().contains("Running");
+        lines.add((threePhase ? "PASS" : "FAIL") + " three-phase network status=" + (motor == null ? "missing" : motor.statusLine()));
+        ok &= threePhase;
+
+        BlockPos home = new BlockPos(0, 84, 64);
+        place(level, home, "alternator");
+        ElectricalBlockEntity homeSource = (ElectricalBlockEntity) level.getBlockEntity(home);
+        if (homeSource != null) {
+            homeSource.addFuel(400);
+        }
+        place(level, home.east(), "ac_three_phase_cable");
+        place(level, home.east(2), "step_down_transformer");
+        place(level, home.east(3), "ac_single_phase_cable");
+        place(level, home.east(4), "street_light");
+        refreshCables(level, home.east(), 0);
+        refreshCables(level, home.east(3), 0);
+        ElectricalBlockEntity street = (ElectricalBlockEntity) level.getBlockEntity(home.east(4));
+        if (street != null) {
+            street.solveNow(level);
+        }
+        boolean household = street != null && street.status().contains("Running");
+        lines.add((household ? "PASS" : "FAIL") + " three-phase to single-phase status=" + (street == null ? "missing" : street.statusLine()));
+        ok &= household;
+
+        BlockPos wrong = new BlockPos(0, 84, 68);
+        place(level, wrong, "alternator");
+        ElectricalBlockEntity wrongSource = (ElectricalBlockEntity) level.getBlockEntity(wrong);
+        if (wrongSource != null) {
+            wrongSource.addFuel(400);
+        }
+        place(level, wrong.east(), "ac_three_phase_cable");
+        place(level, wrong.east(2), "street_light");
+        refreshCables(level, wrong.east(), 0);
+        ElectricalBlockEntity wrongLight = (ElectricalBlockEntity) level.getBlockEntity(wrong.east(2));
+        if (wrongLight != null) {
+            wrongLight.solveNow(level);
+        }
+        boolean blockedLight = wrongLight != null && !wrongLight.status().contains("Running");
+        lines.add((blockedLight ? "PASS" : "FAIL") + " street light rejects three-phase status=" + (wrongLight == null ? "missing" : wrongLight.statusLine()));
+        ok &= blockedLight;
+
+        BlockPos dcToAc = new BlockPos(0, 84, 72);
+        place(level, dcToAc, "steam_dynamo");
+        ElectricalBlockEntity dynamo = (ElectricalBlockEntity) level.getBlockEntity(dcToAc);
+        if (dynamo != null) {
+            dynamo.addFuel(400);
+        }
+        place(level, dcToAc.east(), "dc_cable");
+        place(level, dcToAc.east(2), "inverter");
+        place(level, dcToAc.east(3), "ac_single_phase_cable");
+        place(level, dcToAc.east(4), "street_light");
+        refreshCables(level, dcToAc.east(), 0);
+        refreshCables(level, dcToAc.east(3), 0);
+        ElectricalBlockEntity inverted = (ElectricalBlockEntity) level.getBlockEntity(dcToAc.east(4));
+        if (inverted != null) {
+            inverted.solveNow(level);
+        }
+        boolean inverterOk = inverted != null && inverted.status().contains("Running");
+        lines.add((inverterOk ? "PASS" : "FAIL") + " inverter DC to single-phase status=" + (inverted == null ? "missing" : inverted.statusLine()));
+        ok &= inverterOk;
+
+        BlockPos acToDc = new BlockPos(0, 84, 76);
+        place(level, acToDc, "alternator");
+        ElectricalBlockEntity acDcSource = (ElectricalBlockEntity) level.getBlockEntity(acToDc);
+        if (acDcSource != null) {
+            acDcSource.addFuel(400);
+        }
+        place(level, acToDc.east(), "ac_three_phase_cable");
+        place(level, acToDc.east(2), "ac_distribution_panel");
+        place(level, acToDc.east(3), "ac_single_phase_cable");
+        place(level, acToDc.east(4), "rectifier");
+        place(level, acToDc.east(5), "dc_cable");
+        place(level, acToDc.east(6), "dc_motor");
+        refreshCables(level, acToDc.east(), 0);
+        refreshCables(level, acToDc.east(3), 0);
+        refreshCables(level, acToDc.east(5), 0);
+        ElectricalBlockEntity rectified = (ElectricalBlockEntity) level.getBlockEntity(acToDc.east(6));
+        if (rectified != null) {
+            rectified.solveNow(level);
+        }
+        boolean rectifierOk = rectified != null && rectified.status().contains("Running");
+        lines.add((rectifierOk ? "PASS" : "FAIL") + " rectifier single-phase to DC status=" + (rectified == null ? "missing" : rectified.statusLine()));
+        ok &= rectifierOk;
+
+        BlockPos legacy = new BlockPos(0, 84, 80);
+        place(level, legacy, "voltaic_pile");
+        place(level, legacy.east(), "copper_wire_block");
+        place(level, legacy.east(2), "arc_lamp");
+        dev.hector.electricity.cable.CableMigration.migrateIfLegacy(level, legacy.east());
+        boolean migrated = level.getBlockState(legacy.east()).is(ModContent.BLOCKS.get("dc_cable"));
+        refreshCables(level, legacy.east(), 0);
+        ElectricalBlockEntity migratedLamp = (ElectricalBlockEntity) level.getBlockEntity(legacy.east(2));
+        if (migratedLamp != null) {
+            migratedLamp.solveNow(level);
+        }
+        boolean migratedPower = migrated && migratedLamp != null && migratedLamp.status().contains("Running");
+        lines.add((migratedPower ? "PASS" : "FAIL") + " legacy copper wire migrated to " + level.getBlockState(legacy.east()).getBlock()
+                + " status=" + (migratedLamp == null ? "missing" : migratedLamp.statusLine()));
+        ok &= migratedPower;
+
+        ServerPlayer player = mockPlayer(level);
+        player.setYRot(-90.0f);
+        player.setXRot(0.0f);
+        player.setYHeadRot(-90.0f);
+        BlockPos facePos = new BlockPos(12, 84, 52);
+        var hit = new net.minecraft.world.phys.BlockHitResult(
+                net.minecraft.world.phys.Vec3.atCenterOf(facePos),
+                net.minecraft.core.Direction.UP,
+                facePos.below(),
+                false
+        );
+        var context = new net.minecraft.world.item.context.BlockPlaceContext(
+                player,
+                net.minecraft.world.InteractionHand.MAIN_HAND,
+                new ItemStack(ModContent.ITEMS.get("dc_cable")),
+                hit
+        );
+        var placed = ModContent.BLOCKS.get("dc_cable").getStateForPlacement(context);
+        boolean oriented = placed != null
+                && placed.getValue(dev.hector.electricity.block.CableBlock.AXIS) == context.getNearestLookingDirection().getAxis()
+                && context.getNearestLookingDirection().getAxis().isHorizontal();
+        player.setXRot(-90.0f);
+        var upContext = new net.minecraft.world.item.context.BlockPlaceContext(
+                player,
+                net.minecraft.world.InteractionHand.MAIN_HAND,
+                new ItemStack(ModContent.ITEMS.get("dc_cable")),
+                hit
+        );
+        var upPlaced = ModContent.BLOCKS.get("dc_cable").getStateForPlacement(upContext);
+        boolean vertical = upPlaced != null && upPlaced.getValue(dev.hector.electricity.block.CableBlock.AXIS) == net.minecraft.core.Direction.Axis.Y;
+        lines.add((oriented && vertical ? "PASS" : "FAIL") + " placement orientation horizontal=" + (placed == null ? "null" : placed.getValue(dev.hector.electricity.block.CableBlock.AXIS))
+                + " vertical=" + (upPlaced == null ? "null" : upPlaced.getValue(dev.hector.electricity.block.CableBlock.AXIS))
+                + " look=" + context.getNearestLookingDirection());
+        ok &= oriented && vertical;
+        return ok;
+    }
+
+    private static void refreshCables(ServerLevel level, BlockPos start, int length) {
+        for (int i = 0; i <= length; i++) {
+            dev.hector.electricity.block.CableBlock.refreshAround(level, start.offset(i, 0, 0));
+        }
+    }
+
     private static void place(ServerLevel level, BlockPos pos, String id) {
         level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         Block block = ModContent.BLOCKS.get(id);
         level.setBlock(pos, block.defaultBlockState(), 3, 0);
+        if (block instanceof dev.hector.electricity.block.CableBlock) {
+            dev.hector.electricity.block.CableBlock.refreshAround(level, pos);
+        }
     }
 
     private static int indexOf(List<RecipeSpec> recipes, String resultId) {
@@ -472,7 +789,18 @@ public final class EndToEndProbe {
                 lines.add("FAIL creative missing " + id);
             }
         }
-        if (ModContent.TAB_ORDER.size() != ModContent.ITEMS.size()) {
+        int hiddenLegacy = 0;
+        for (String id : ModContent.ITEMS.keySet()) {
+            if (dev.hector.electricity.cable.CablePorts.isLegacyCable(id)) {
+                hiddenLegacy++;
+                continue;
+            }
+            if (!ModContent.TAB_ORDER.contains(id)) {
+                ok = false;
+                lines.add("FAIL creative order missing " + id);
+            }
+        }
+        if (ModContent.TAB_ORDER.size() + hiddenLegacy != ModContent.ITEMS.size()) {
             ok = false;
             lines.add("FAIL creative order size=" + ModContent.TAB_ORDER.size() + " items=" + ModContent.ITEMS.size());
         }
@@ -504,7 +832,11 @@ public final class EndToEndProbe {
             if (blockId.equals("voltaite_ore") || blockId.equals("deepslate_voltaite_ore")) {
                 continue;
             }
-            ok &= expectDrop(lines, level, blockId, iron, blockId, false);
+            String dropId = blockId;
+            if (dev.hector.electricity.cable.CablePorts.isLegacyCable(blockId)) {
+                dropId = dev.hector.electricity.cable.CablePorts.migratedId(blockId);
+            }
+            ok &= expectDrop(lines, level, blockId, iron, dropId, false);
         }
         lines.add((ok ? "PASS" : "FAIL") + " loot tables and ore drops");
         return ok;

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "electricity_through_the_ages:block/radiator_vent_side",
+    "north": "electricity_through_the_ages:block/radiator_vent_front",
+    "south": "electricity_through_the_ages:block/radiator_vent_side",
+    "east": "electricity_through_the_ages:block/radiator_vent_side",
+    "west": "electricity_through_the_ages:block/radiator_vent_side",
+    "up": "electricity_through_the_ages:block/radiator_vent_top",
+    "down": "electricity_through_the_ages:block/radiator_vent_side"
+  }
+}

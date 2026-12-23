@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
       "model": "electricity_through_the_ages:block/gas_engine_generator"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/gas_engine_generator_on"
     }
   }
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "electricity_through_the_ages:iron_plate"
+  },
+  "pattern": [
+    "I I",
+    "I I",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "electricity_through_the_ages:exhaust_stack"
+  }
+}

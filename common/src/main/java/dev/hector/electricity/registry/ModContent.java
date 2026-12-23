@@ -2,7 +2,9 @@ package dev.hector.electricity.registry;
 
 import dev.hector.electricity.Constants;
 import dev.hector.electricity.block.ElectricalBlock;
+import dev.hector.electricity.block.MultiblockPartBlock;
 import dev.hector.electricity.block.StationBlock;
+import dev.hector.electricity.multiblock.Multiblocks;
 import dev.hector.electricity.engine.Catalogs;
 import dev.hector.electricity.engine.RecipeCatalog;
 import dev.hector.electricity.engine.Tier;
@@ -34,6 +36,7 @@ public final class ModContent {
             "voltaite_ore", "deepslate_voltaite_ore", "voltaite_block", "raw_voltaite_block",
             "voltaic_bench", "dynamo_workbench", "alternator_workbench", "converter_workbench", "modern_electrical_station",
             "copper_wire_block", "insulated_copper_wire_block", "rubber_insulated_wire_block", "voltaite_wire_block", "high_voltage_cable",
+            "dc_cable", "ac_single_phase_cable", "ac_three_phase_cable",
             "voltaic_pile", "galvanic_cell", "daniell_cell", "lead_acid_battery", "nickel_iron_battery", "nickel_cadmium_battery",
             "nickel_metal_hydride_battery", "lithium_ion_battery", "lithium_iron_phosphate_bank",
             "hand_crank_generator", "steam_dynamo", "compound_steam_dynamo", "steam_turbine",
@@ -48,7 +51,9 @@ public final class ModContent {
             "circuit_breaker", "ac_distribution_panel", "street_light",
             "rectifier", "inverter", "rotary_converter", "universal_motor", "charging_station",
             "voltage_regulator", "surge_protector", "grid_controller", "hvdc_converter", "sensor",
-            "wireless_charging_pad", "nuclear_reactor"
+            "wireless_charging_pad", "nuclear_reactor",
+            "steel_machine_casing", "copper_coil_block", "boiler_firebox", "exhaust_stack",
+            "radiator_vent", "exhaust_pipe", "engine_block", "steel_tower_post"
     );
 
     public static final List<String> ITEM_IDS = List.of(
@@ -77,13 +82,15 @@ public final class ModContent {
             "early_gas_generator", "gas_engine_generator", "modern_gas_generator",
             "early_combustion_generator", "diesel_generator", "modern_combustion_generator",
             "gas_turbine", "combined_cycle_turbine", "alternator",
-            "copper_wire_block", "insulated_copper_wire_block", "rubber_insulated_wire_block", "voltaite_wire_block",
-            "high_voltage_cable", "transmission_pylon", "knife_switch", "simple_fuse", "early_fuse",
+            "dc_cable", "ac_single_phase_cable", "ac_three_phase_cable",
+            "transmission_pylon", "knife_switch", "simple_fuse", "early_fuse",
             "dc_distribution_box", "ac_distribution_panel", "circuit_breaker",
             "step_up_transformer", "step_down_transformer", "rectifier", "inverter", "rotary_converter",
             "voltage_regulator", "surge_protector", "grid_controller", "hvdc_converter",
             "arc_lamp", "electric_bell", "street_light", "dc_motor", "ac_induction_motor", "universal_motor",
-            "electric_furnace", "ore_crusher", "charging_station", "sensor", "wireless_charging_pad", "nuclear_reactor"
+            "electric_furnace", "ore_crusher", "charging_station", "sensor", "wireless_charging_pad", "nuclear_reactor",
+            "steel_machine_casing", "copper_coil_block", "boiler_firebox", "exhaust_stack",
+            "radiator_vent", "exhaust_pipe", "engine_block", "steel_tower_post"
     );
 
     public static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
@@ -110,7 +117,16 @@ public final class ModContent {
         }
         for (String blockId : BLOCK_IDS) {
             ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(blockId));
-            ITEMS.put(blockId, new BlockItem(BLOCKS.get(blockId), new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+            Item.Properties itemProperties = new Item.Properties().setId(key).useBlockDescriptionPrefix();
+            if (dev.hector.electricity.cable.CablePorts.kindOfCable(blockId) != null) {
+                ITEMS.put(blockId, new dev.hector.electricity.item.CableItem(
+                        BLOCKS.get(blockId),
+                        itemProperties,
+                        dev.hector.electricity.cable.CablePorts.kindOfCable(blockId)
+                ));
+            } else {
+                ITEMS.put(blockId, new BlockItem(BLOCKS.get(blockId), itemProperties));
+            }
         }
     }
 
@@ -184,12 +200,55 @@ public final class ModContent {
             return new Block(properties);
         }
         if (blockId.endsWith("bench") || blockId.endsWith("station") || blockId.equals("voltaic_bench")) {
-            return new StationBlock(properties.sound(BlockSoundSets.WOOD), blockId, stationName(blockId), tierOf(blockId));
+            return new StationBlock(properties.sound(BlockSoundSets.WOOD).noOcclusion(), blockId, stationName(blockId), tierOf(blockId));
         }
-        if (blockId.equals("voltaite_block") || blockId.equals("raw_voltaite_block") || blockId.equals("transmission_pylon")) {
-            return new Block(properties.mapColor(blockId.contains("voltaite") ? MapColor.COLOR_GREEN : MapColor.METAL));
+        if (blockId.equals("voltaite_block") || blockId.equals("raw_voltaite_block")) {
+            return new Block(properties.mapColor(MapColor.COLOR_GREEN));
         }
-        return new ElectricalBlock(properties, blockId, tierOf(blockId));
+        if (dev.hector.electricity.cable.CablePorts.kindOfCable(blockId) != null) {
+            ElectricalBlock.prepare(false);
+            return new dev.hector.electricity.block.CableBlock(
+                    properties.noOcclusion().mapColor(MapColor.METAL),
+                    blockId,
+                    tierOf(blockId),
+                    dev.hector.electricity.cable.CablePorts.kindOfCable(blockId),
+                    dev.hector.electricity.cable.CablePorts.isLegacyCable(blockId)
+            );
+        }
+        if (isMultiblockPart(blockId)) {
+            boolean litPart = blockId.equals("boiler_firebox") || blockId.equals("exhaust_stack")
+                    || blockId.equals("radiator_vent") || blockId.equals("exhaust_pipe") || blockId.equals("copper_coil_block");
+            MultiblockPartBlock.prepare(litPart);
+            BlockBehaviour.Properties partProperties = properties.noOcclusion().mapColor(MapColor.METAL);
+            if (litPart) {
+                partProperties = partProperties.lightLevel(state -> state.getValue(MultiblockPartBlock.LIT) ? 10 : 0);
+            }
+            return new MultiblockPartBlock(partProperties, blockId);
+        }
+        boolean litMachine = Multiblocks.isGenerator(blockId);
+        ElectricalBlock.prepare(litMachine);
+        BlockBehaviour.Properties machineProperties = properties;
+        if (needsOpenModel(blockId)) {
+            machineProperties = machineProperties.noOcclusion();
+        }
+        if (litMachine) {
+            machineProperties = machineProperties.lightLevel(state -> state.getValue(ElectricalBlock.LIT) ? 11 : 0);
+        }
+        return new ElectricalBlock(machineProperties, blockId, tierOf(blockId));
+    }
+
+    private static boolean isMultiblockPart(String blockId) {
+        return blockId.equals("steel_machine_casing") || blockId.equals("copper_coil_block") || blockId.equals("boiler_firebox")
+                || blockId.equals("exhaust_stack") || blockId.equals("radiator_vent") || blockId.equals("exhaust_pipe")
+                || blockId.equals("engine_block") || blockId.equals("steel_tower_post");
+    }
+
+    private static boolean needsOpenModel(String blockId) {
+        return blockId.endsWith("wire_block") || blockId.equals("high_voltage_cable") || blockId.endsWith("_cable")
+                || blockId.equals("transmission_pylon") || blockId.contains("solar")
+                || Multiblocks.isGenerator(blockId) || blockId.equals("ore_crusher") || blockId.equals("electric_furnace")
+                || blockId.equals("dc_motor") || blockId.equals("ac_induction_motor") || blockId.equals("arc_lamp")
+                || blockId.equals("street_light") || blockId.equals("electric_bell");
     }
 
     private static Item createItem(String itemId) {

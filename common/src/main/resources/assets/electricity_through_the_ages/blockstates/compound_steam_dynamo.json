@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
       "model": "electricity_through_the_ages:block/compound_steam_dynamo"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/compound_steam_dynamo_on"
     }
   }
 }

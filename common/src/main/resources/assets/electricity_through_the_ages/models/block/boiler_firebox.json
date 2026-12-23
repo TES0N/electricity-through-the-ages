@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "electricity_through_the_ages:block/boiler_firebox_side",
+    "north": "electricity_through_the_ages:block/boiler_firebox_front",
+    "south": "electricity_through_the_ages:block/boiler_firebox_side",
+    "east": "electricity_through_the_ages:block/boiler_firebox_side",
+    "west": "electricity_through_the_ages:block/boiler_firebox_side",
+    "up": "electricity_through_the_ages:block/boiler_firebox_top",
+    "down": "electricity_through_the_ages:block/boiler_firebox_side"
+  }
+}

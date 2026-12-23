@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "electricity_through_the_ages:block/ac_distribution_panel"
+    "particle": "electricity_through_the_ages:block/ac_distribution_panel_side",
+    "north": "electricity_through_the_ages:block/ac_distribution_panel_front",
+    "south": "electricity_through_the_ages:block/ac_distribution_panel_side",
+    "east": "electricity_through_the_ages:block/ac_distribution_panel_side",
+    "west": "electricity_through_the_ages:block/ac_distribution_panel_side",
+    "up": "electricity_through_the_ages:block/ac_distribution_panel_top",
+    "down": "electricity_through_the_ages:block/ac_distribution_panel_side"
   }
 }

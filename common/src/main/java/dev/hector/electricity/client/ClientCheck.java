@@ -41,10 +41,14 @@ public final class ClientCheck {
         Path handbookFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-check.flag");
         Path stationFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-station.flag");
         Path creativeFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-creative.flag");
+        Path worldFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-world.flag");
+        Path galleryFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-gallery.flag");
         boolean handbookCheck = Files.exists(handbookFlag);
         boolean stationCheck = Files.exists(stationFlag);
         boolean creativeCheck = Files.exists(creativeFlag);
-        if (!handbookCheck && !stationCheck && !creativeCheck) {
+        boolean worldCheck = Files.exists(worldFlag);
+        boolean galleryCheck = Files.exists(galleryFlag);
+        if (!handbookCheck && !stationCheck && !creativeCheck && !worldCheck && !galleryCheck) {
             done = true;
             return;
         }
@@ -63,6 +67,14 @@ public final class ClientCheck {
             } catch (Exception ignored) {
             }
             minecraft.stop();
+            return;
+        }
+        if (galleryCheck) {
+            tickGallery(minecraft);
+            return;
+        }
+        if (worldCheck) {
+            tickWorld(minecraft);
             return;
         }
         if (stationCheck) {
@@ -217,6 +229,199 @@ public final class ClientCheck {
                 + " screen=" + (minecraft.gui.screen() == null ? "none" : minecraft.gui.screen().getClass().getName());
     }
 
+    private static final Path GALLERY_SYNC = Path.of("/tmp/eta-gallery");
+    private static int galleryTicks;
+    private static String gallerySeen = "";
+    private static int gallerySettle;
+    private static int galleryScreen;
+
+    private static void tickGallery(Minecraft minecraft) {
+        if (minecraft.player == null || minecraft.level == null) {
+            return;
+        }
+        galleryTicks++;
+        minecraft.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+        if (galleryTicks == 40) {
+            try {
+                Files.createDirectories(GALLERY_SYNC);
+                Files.writeString(GALLERY_SYNC.resolve("ready.txt"), "ready\n");
+            } catch (Exception ignored) {
+            }
+        }
+        if (galleryTicks > 20 * 180) {
+            finishGallery(minecraft, false);
+            return;
+        }
+        if (minecraft.gui.screen() != null && galleryScreen == 0 && !"station".equals(readGalleryCamera()) && !"screens".equals(readGalleryCamera())) {
+            return;
+        }
+        String camera = readGalleryCamera();
+        if (camera.isEmpty()) {
+            return;
+        }
+        if (!camera.equals(gallerySeen)) {
+            gallerySeen = camera;
+            gallerySettle = 0;
+            if (camera.equals("screens")) {
+                galleryScreen = 1;
+            }
+            return;
+        }
+        gallerySettle++;
+        if (camera.equals("screens")) {
+            tickGalleryScreens(minecraft);
+            return;
+        }
+        int readyAt = camera.equals("station") ? 24 : 20;
+        if (camera.equals("station") && minecraft.gui.screen() == null) {
+            return;
+        }
+        if (gallerySettle == readyAt) {
+            grabNamed(minecraft, "gallery-" + camera);
+        } else if (gallerySettle == readyAt + 2) {
+            ackGallery(camera);
+        }
+    }
+
+    private static void tickGalleryScreens(Minecraft minecraft) {
+        if (galleryScreen == 1 && gallerySettle >= 8) {
+            HandbookScreen handbook = new HandbookScreen(ClientProgress.level());
+            handbook.showTitledPage("Cables and phases");
+            minecraft.setScreenAndShow(handbook);
+            galleryScreen = 2;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 2 && gallerySettle >= 12) {
+            grabNamed(minecraft, "gallery-handbook-cables");
+            galleryScreen = 3;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 3 && gallerySettle >= 4) {
+            minecraft.setScreenAndShow(new MachineScreen(new net.minecraft.core.BlockPos(52, 80, 86)));
+            galleryScreen = 4;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 4 && gallerySettle >= 12) {
+            grabNamed(minecraft, "gallery-machine");
+            galleryScreen = 5;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 5 && gallerySettle >= 4) {
+            HandbookScreen handbook = new HandbookScreen(ClientProgress.level());
+            handbook.showTitledPage("From ore to usable metal");
+            minecraft.setScreenAndShow(handbook);
+            galleryScreen = 6;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 6 && gallerySettle >= 12) {
+            grabNamed(minecraft, "gallery-handbook-ore");
+            galleryScreen = 7;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 7 && gallerySettle >= 4) {
+            minecraft.setScreenAndShow(null);
+            ackGallery("screens");
+            finishGallery(minecraft, true);
+        }
+    }
+
+    private static String readGalleryCamera() {
+        try {
+            Path camera = GALLERY_SYNC.resolve("camera.txt");
+            if (!Files.exists(camera)) {
+                return "";
+            }
+            return Files.readString(camera).trim();
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private static void ackGallery(String camera) {
+        try {
+            Files.createDirectories(GALLERY_SYNC);
+            Files.writeString(GALLERY_SYNC.resolve("ack.txt"), camera + "\n");
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void finishGallery(Minecraft minecraft, boolean pass) {
+        try {
+            Files.writeString(minecraft.gameDirectory.toPath().resolve("electricity-client-check.txt"),
+                    (pass ? "RESULT PASS\n" : "RESULT FAIL\n") + "galleryTicks=" + galleryTicks + "\nlast=" + gallerySeen + "\n");
+        } catch (Exception ignored) {
+        }
+        done = true;
+        minecraft.stop();
+    }
+
+    private static void grabNamed(Minecraft minecraft, String name) {
+        grab(minecraft);
+        try {
+            Files.writeString(minecraft.gameDirectory.toPath().resolve("electricity-gallery-last.txt"), name + "\n");
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static int worldTicks;
+    private static boolean machineOpened;
+
+    private static void tickWorld(Minecraft minecraft) {
+        if (minecraft.player == null || minecraft.level == null) {
+            return;
+        }
+        worldTicks++;
+        if (worldTicks == 80) {
+            grab(minecraft);
+            return;
+        }
+        if (worldTicks == 100) {
+            minecraft.setScreenAndShow(new MachineScreen(new net.minecraft.core.BlockPos(0, 80, 0)));
+            machineOpened = true;
+            return;
+        }
+        if (worldTicks == 120 && machineOpened) {
+            grab(minecraft);
+            return;
+        }
+        if (worldTicks == 140) {
+            HandbookScreen handbook = new HandbookScreen(ClientProgress.level());
+            handbook.showTitledPage("Steam turbine multiblock");
+            minecraft.setScreenAndShow(handbook);
+            return;
+        }
+        if (worldTicks == 160) {
+            grab(minecraft);
+            return;
+        }
+        if (worldTicks == 180) {
+            minecraft.setScreenAndShow(null);
+            return;
+        }
+        if (worldTicks == 340) {
+            grab(minecraft);
+            boolean lit = minecraft.level.getBlockState(new net.minecraft.core.BlockPos(0, 80, 0)).hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                    && minecraft.level.getBlockState(new net.minecraft.core.BlockPos(0, 80, 0)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
+            boolean wind = minecraft.level.getBlockState(new net.minecraft.core.BlockPos(8, 86, 0)).hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                    && minecraft.level.getBlockState(new net.minecraft.core.BlockPos(8, 86, 0)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
+            try {
+                Files.writeString(minecraft.gameDirectory.toPath().resolve("electricity-client-check.txt"),
+                        (lit && wind ? "RESULT PASS" : "RESULT FAIL") + "\nsteamLit=" + lit + "\nwindLit=" + wind
+                                + "\npos=" + minecraft.player.getX() + "," + minecraft.player.getY() + "," + minecraft.player.getZ()
+                                + " yaw=" + minecraft.player.getYRot() + " pitch=" + minecraft.player.getXRot() + "\n");
+            } catch (Exception ignored) {
+            }
+            done = true;
+            minecraft.stop();
+        }
+    }
+
     private static void tickStation(Minecraft minecraft) {
         if (minecraft.player == null) {
             return;
@@ -234,6 +439,9 @@ public final class ClientCheck {
         if (opened && !handbookAfterStation) {
             stationTicks++;
             if (stationTicks == 20) {
+                grab(minecraft);
+            }
+            if (stationTicks == 40) {
                 grab(minecraft);
             }
             if (stationTicks >= 80) {
@@ -255,7 +463,13 @@ public final class ClientCheck {
             if (handbookTicks == 20) {
                 grab(minecraft);
             }
-            if (handbookTicks >= 80) {
+            if (handbookTicks == 40 && minecraft.gui.screen() instanceof HandbookScreen handbook) {
+                handbook.showTitledPage("Steam turbine multiblock");
+            }
+            if (handbookTicks == 60) {
+                grab(minecraft);
+            }
+            if (handbookTicks >= 90) {
                 finishHandbook(minecraft);
             }
             return;
@@ -298,8 +512,10 @@ public final class ClientCheck {
             boolean minerals = all.contains("Y -32 to Y 48") && all.contains("Y -59 to Y 0");
             boolean batteries = all.contains("40 Wh") && all.contains("2000 Wh") && all.contains("60000 Wh");
             boolean screens = ClientMenus.screensReady();
+            boolean multiblock = pages.stream().anyMatch(page -> page.title().equals("Steam turbine multiblock") && !page.diagram().isEmpty());
             boolean ok = minecraft.gui.screen() instanceof HandbookScreen
                     && pages.size() >= 20
+                    && multiblock
                     && materials
                     && training
                     && minerals

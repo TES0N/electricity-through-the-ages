@@ -16,22 +16,37 @@ Download the jar for your loader from the [Releases](https://github.com/TES0N/el
 
 | Loader | File |
 | --- | --- |
-| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.2.2.jar` (also needs Fabric API) |
-| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.2.2.jar` |
-| Forge | `electricity_through_the_ages-forge-26.4.1-0.2.2.jar` |
+| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.4.0.jar` (also needs Fabric API) |
+| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.4.0.jar` |
+| Forge | `electricity_through_the_ages-forge-26.4.1-0.4.0.jar` |
 
 Quilt is not supported on Minecraft 26.4.1 right now.
 
 ## Quick survival progression
 
-1. **Handbook:** Craft the **Electrician's Handbook** from a book, a copper ingot, and paper. It covers recipes, materials, basic electricity training, ore depths, batteries, and generators.
+1. **Handbook:** Craft the **Electrician's Handbook** from a book, a copper ingot, and paper. It covers recipes, materials, basic electricity training, ore depths, batteries, generators, and the three cable types.
 2. **Ore:** Mine **Voltaite ore** or **Deepslate Voltaite ore** with an iron pickaxe to get Raw Voltaite (Silk Touch drops the ore block).
 3. **Smelting or crushing:** Smelt or blast the ore, raw ore, or dust into Voltaite ingots, or run it through a powered **Ore Crusher** for double output (1 raw ore → 2 dust → 2 ingots).
 4. **Plates and wires:** Early on, use the **Engineer's Hammer** (1 ingot → 1 plate) and **Wire Cutters** (1 plate → 2 wires).
 5. **Voltaic Bench:** Upgrade to the **Voltaic Bench** for better yields (1 ingot → 2 plates, 1 plate → 3 wires).
-6. **Power:** Build batteries, generators, and wire networks, then use transformers to step AC voltage up for long-distance lines and back down for your machines. Right-click a machine, or use the multimeter, to read the circuit.
+6. **Power:** Build batteries, generators, and the matching cable, then use transformers to step AC voltage up for long-distance lines and back down for your machines. Right-click a machine, or use the multimeter, to read the circuit.
+7. **Multiblocks:** Later machines such as the steam turbine, diesel and gas generators, and the industrial wind turbine are built from the layouts in the handbook. Early machines stay single blocks.
 
 All blocks and items appear in the **Electricity Through the Ages** Creative tab and in Creative search.
+
+## Cables
+
+Version 0.4.0 uses three cables that never join each other:
+
+| Cable | Use |
+| --- | --- |
+| **DC cable** | Piles, batteries, dynamos, and DC machines |
+| **AC single-phase cable** | Street lights and household loads, after a step-down transformer, distribution panel, or inverter |
+| **AC three-phase cable** | Alternators, industrial generators, and transmission |
+
+A newly placed cable is a straight run along the facing direction. It opens another side only when a matching cable or machine port touches that side, and power flows only on those real connections. A rectifier or inverter bridges AC and DC.
+
+Worlds saved with older wire migrate on load: copper, insulated, rubber, and voltaite wire become DC cable, and high-voltage cable becomes three-phase cable. A legacy run that only touches single-phase ports becomes single-phase cable.
 
 ## Feedback, bug reports, and ideas
 

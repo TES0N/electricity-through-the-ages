@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "electricity_through_the_ages:block/voltaic_pile"
+    "particle": "electricity_through_the_ages:block/voltaic_pile_side",
+    "north": "electricity_through_the_ages:block/voltaic_pile_front",
+    "south": "electricity_through_the_ages:block/voltaic_pile_side",
+    "east": "electricity_through_the_ages:block/voltaic_pile_side",
+    "west": "electricity_through_the_ages:block/voltaic_pile_side",
+    "up": "electricity_through_the_ages:block/voltaic_pile_top",
+    "down": "electricity_through_the_ages:block/voltaic_pile_side"
   }
 }

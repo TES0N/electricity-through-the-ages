@@ -61,6 +61,15 @@ class ProgressionTest {
         assertTrue(all.contains("voltaite_ingot"));
         assertTrue(all.contains("ore crusher"));
         assertTrue(all.contains("engineer's hammer"));
+        assertTrue(all.contains("Steam Turbine multiblock, 3 by 2 by 2"));
+        assertTrue(all.contains("DC cable has two conductors"));
+        assertTrue(all.contains("AC single-phase cable"));
+        assertTrue(all.contains("AC three-phase cable"));
+        assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals("dc_cable")));
+        assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals("ac_single_phase_cable")));
+        assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals("ac_three_phase_cable")));
+        assertTrue(RecipeCatalog.RECIPES.stream().noneMatch(recipe -> recipe.resultId().equals("copper_wire_block")));
+        assertTrue(pages.stream().anyMatch(page -> page.section().equals("Multiblocks") && !page.diagram().isEmpty()));
         assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.id().equals("electrician_handbook")
                 && recipe.ingredients().stream().noneMatch(ingredient -> ingredient.id().equals("copper_wire"))));
         assertTrue(pages.stream().anyMatch(page -> page.title().contains("Where to find minerals")));

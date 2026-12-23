@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "electricity_through_the_ages:radiator_vent"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "electricity_through_the_ages:blocks/radiator_vent"
+}

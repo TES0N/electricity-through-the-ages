@@ -1,7 +1,580 @@
 {
   "variants": {
-    "": {
-      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block"
+    "axis=x,down=false,east=false,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000000"
+    },
+    "axis=x,down=true,east=false,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100000"
+    },
+    "axis=x,down=false,east=true,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010000"
+    },
+    "axis=x,down=true,east=true,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110000"
+    },
+    "axis=x,down=false,east=false,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001000"
+    },
+    "axis=x,down=true,east=false,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101000"
+    },
+    "axis=x,down=false,east=true,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011000"
+    },
+    "axis=x,down=true,east=true,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111000"
+    },
+    "axis=x,down=false,east=false,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000100"
+    },
+    "axis=x,down=true,east=false,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100100"
+    },
+    "axis=x,down=false,east=true,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010100"
+    },
+    "axis=x,down=true,east=true,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110100"
+    },
+    "axis=x,down=false,east=false,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001100"
+    },
+    "axis=x,down=true,east=false,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101100"
+    },
+    "axis=x,down=false,east=true,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011100"
+    },
+    "axis=x,down=true,east=true,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111100"
+    },
+    "axis=x,down=false,east=false,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000010"
+    },
+    "axis=x,down=true,east=false,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100010"
+    },
+    "axis=x,down=false,east=true,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010010"
+    },
+    "axis=x,down=true,east=true,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110010"
+    },
+    "axis=x,down=false,east=false,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001010"
+    },
+    "axis=x,down=true,east=false,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101010"
+    },
+    "axis=x,down=false,east=true,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011010"
+    },
+    "axis=x,down=true,east=true,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111010"
+    },
+    "axis=x,down=false,east=false,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000110"
+    },
+    "axis=x,down=true,east=false,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100110"
+    },
+    "axis=x,down=false,east=true,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010110"
+    },
+    "axis=x,down=true,east=true,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110110"
+    },
+    "axis=x,down=false,east=false,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001110"
+    },
+    "axis=x,down=true,east=false,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101110"
+    },
+    "axis=x,down=false,east=true,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011110"
+    },
+    "axis=x,down=true,east=true,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111110"
+    },
+    "axis=x,down=false,east=false,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000001"
+    },
+    "axis=x,down=true,east=false,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100001"
+    },
+    "axis=x,down=false,east=true,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010001"
+    },
+    "axis=x,down=true,east=true,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110001"
+    },
+    "axis=x,down=false,east=false,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001001"
+    },
+    "axis=x,down=true,east=false,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101001"
+    },
+    "axis=x,down=false,east=true,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011001"
+    },
+    "axis=x,down=true,east=true,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111001"
+    },
+    "axis=x,down=false,east=false,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000101"
+    },
+    "axis=x,down=true,east=false,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100101"
+    },
+    "axis=x,down=false,east=true,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010101"
+    },
+    "axis=x,down=true,east=true,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110101"
+    },
+    "axis=x,down=false,east=false,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001101"
+    },
+    "axis=x,down=true,east=false,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101101"
+    },
+    "axis=x,down=false,east=true,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011101"
+    },
+    "axis=x,down=true,east=true,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111101"
+    },
+    "axis=x,down=false,east=false,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000011"
+    },
+    "axis=x,down=true,east=false,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100011"
+    },
+    "axis=x,down=false,east=true,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010011"
+    },
+    "axis=x,down=true,east=true,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110011"
+    },
+    "axis=x,down=false,east=false,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001011"
+    },
+    "axis=x,down=true,east=false,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101011"
+    },
+    "axis=x,down=false,east=true,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011011"
+    },
+    "axis=x,down=true,east=true,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111011"
+    },
+    "axis=x,down=false,east=false,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000111"
+    },
+    "axis=x,down=true,east=false,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100111"
+    },
+    "axis=x,down=false,east=true,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010111"
+    },
+    "axis=x,down=true,east=true,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110111"
+    },
+    "axis=x,down=false,east=false,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001111"
+    },
+    "axis=x,down=true,east=false,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101111"
+    },
+    "axis=x,down=false,east=true,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011111"
+    },
+    "axis=x,down=true,east=true,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111111"
+    },
+    "axis=y,down=false,east=false,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000000"
+    },
+    "axis=y,down=true,east=false,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100000"
+    },
+    "axis=y,down=false,east=true,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010000"
+    },
+    "axis=y,down=true,east=true,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110000"
+    },
+    "axis=y,down=false,east=false,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001000"
+    },
+    "axis=y,down=true,east=false,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101000"
+    },
+    "axis=y,down=false,east=true,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011000"
+    },
+    "axis=y,down=true,east=true,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111000"
+    },
+    "axis=y,down=false,east=false,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000100"
+    },
+    "axis=y,down=true,east=false,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100100"
+    },
+    "axis=y,down=false,east=true,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010100"
+    },
+    "axis=y,down=true,east=true,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110100"
+    },
+    "axis=y,down=false,east=false,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001100"
+    },
+    "axis=y,down=true,east=false,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101100"
+    },
+    "axis=y,down=false,east=true,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011100"
+    },
+    "axis=y,down=true,east=true,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111100"
+    },
+    "axis=y,down=false,east=false,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000010"
+    },
+    "axis=y,down=true,east=false,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100010"
+    },
+    "axis=y,down=false,east=true,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010010"
+    },
+    "axis=y,down=true,east=true,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110010"
+    },
+    "axis=y,down=false,east=false,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001010"
+    },
+    "axis=y,down=true,east=false,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101010"
+    },
+    "axis=y,down=false,east=true,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011010"
+    },
+    "axis=y,down=true,east=true,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111010"
+    },
+    "axis=y,down=false,east=false,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000110"
+    },
+    "axis=y,down=true,east=false,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100110"
+    },
+    "axis=y,down=false,east=true,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010110"
+    },
+    "axis=y,down=true,east=true,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110110"
+    },
+    "axis=y,down=false,east=false,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001110"
+    },
+    "axis=y,down=true,east=false,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101110"
+    },
+    "axis=y,down=false,east=true,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011110"
+    },
+    "axis=y,down=true,east=true,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111110"
+    },
+    "axis=y,down=false,east=false,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000001"
+    },
+    "axis=y,down=true,east=false,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100001"
+    },
+    "axis=y,down=false,east=true,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010001"
+    },
+    "axis=y,down=true,east=true,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110001"
+    },
+    "axis=y,down=false,east=false,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001001"
+    },
+    "axis=y,down=true,east=false,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101001"
+    },
+    "axis=y,down=false,east=true,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011001"
+    },
+    "axis=y,down=true,east=true,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111001"
+    },
+    "axis=y,down=false,east=false,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000101"
+    },
+    "axis=y,down=true,east=false,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100101"
+    },
+    "axis=y,down=false,east=true,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010101"
+    },
+    "axis=y,down=true,east=true,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110101"
+    },
+    "axis=y,down=false,east=false,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001101"
+    },
+    "axis=y,down=true,east=false,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101101"
+    },
+    "axis=y,down=false,east=true,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011101"
+    },
+    "axis=y,down=true,east=true,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111101"
+    },
+    "axis=y,down=false,east=false,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000011"
+    },
+    "axis=y,down=true,east=false,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100011"
+    },
+    "axis=y,down=false,east=true,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010011"
+    },
+    "axis=y,down=true,east=true,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110011"
+    },
+    "axis=y,down=false,east=false,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001011"
+    },
+    "axis=y,down=true,east=false,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101011"
+    },
+    "axis=y,down=false,east=true,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011011"
+    },
+    "axis=y,down=true,east=true,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111011"
+    },
+    "axis=y,down=false,east=false,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000111"
+    },
+    "axis=y,down=true,east=false,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100111"
+    },
+    "axis=y,down=false,east=true,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010111"
+    },
+    "axis=y,down=true,east=true,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110111"
+    },
+    "axis=y,down=false,east=false,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001111"
+    },
+    "axis=y,down=true,east=false,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101111"
+    },
+    "axis=y,down=false,east=true,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011111"
+    },
+    "axis=y,down=true,east=true,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111111"
+    },
+    "axis=z,down=false,east=false,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000000"
+    },
+    "axis=z,down=true,east=false,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100000"
+    },
+    "axis=z,down=false,east=true,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010000"
+    },
+    "axis=z,down=true,east=true,north=false,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110000"
+    },
+    "axis=z,down=false,east=false,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001000"
+    },
+    "axis=z,down=true,east=false,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101000"
+    },
+    "axis=z,down=false,east=true,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011000"
+    },
+    "axis=z,down=true,east=true,north=true,south=false,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111000"
+    },
+    "axis=z,down=false,east=false,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000100"
+    },
+    "axis=z,down=true,east=false,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100100"
+    },
+    "axis=z,down=false,east=true,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010100"
+    },
+    "axis=z,down=true,east=true,north=false,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110100"
+    },
+    "axis=z,down=false,east=false,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001100"
+    },
+    "axis=z,down=true,east=false,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101100"
+    },
+    "axis=z,down=false,east=true,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011100"
+    },
+    "axis=z,down=true,east=true,north=true,south=true,up=false,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111100"
+    },
+    "axis=z,down=false,east=false,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000010"
+    },
+    "axis=z,down=true,east=false,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100010"
+    },
+    "axis=z,down=false,east=true,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010010"
+    },
+    "axis=z,down=true,east=true,north=false,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110010"
+    },
+    "axis=z,down=false,east=false,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001010"
+    },
+    "axis=z,down=true,east=false,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101010"
+    },
+    "axis=z,down=false,east=true,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011010"
+    },
+    "axis=z,down=true,east=true,north=true,south=false,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111010"
+    },
+    "axis=z,down=false,east=false,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000110"
+    },
+    "axis=z,down=true,east=false,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100110"
+    },
+    "axis=z,down=false,east=true,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010110"
+    },
+    "axis=z,down=true,east=true,north=false,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110110"
+    },
+    "axis=z,down=false,east=false,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001110"
+    },
+    "axis=z,down=true,east=false,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101110"
+    },
+    "axis=z,down=false,east=true,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011110"
+    },
+    "axis=z,down=true,east=true,north=true,south=true,up=true,west=false": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111110"
+    },
+    "axis=z,down=false,east=false,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000001"
+    },
+    "axis=z,down=true,east=false,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100001"
+    },
+    "axis=z,down=false,east=true,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010001"
+    },
+    "axis=z,down=true,east=true,north=false,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110001"
+    },
+    "axis=z,down=false,east=false,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001001"
+    },
+    "axis=z,down=true,east=false,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101001"
+    },
+    "axis=z,down=false,east=true,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011001"
+    },
+    "axis=z,down=true,east=true,north=true,south=false,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111001"
+    },
+    "axis=z,down=false,east=false,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000101"
+    },
+    "axis=z,down=true,east=false,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100101"
+    },
+    "axis=z,down=false,east=true,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010101"
+    },
+    "axis=z,down=true,east=true,north=false,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110101"
+    },
+    "axis=z,down=false,east=false,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001101"
+    },
+    "axis=z,down=true,east=false,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101101"
+    },
+    "axis=z,down=false,east=true,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011101"
+    },
+    "axis=z,down=true,east=true,north=true,south=true,up=false,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111101"
+    },
+    "axis=z,down=false,east=false,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000011"
+    },
+    "axis=z,down=true,east=false,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100011"
+    },
+    "axis=z,down=false,east=true,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010011"
+    },
+    "axis=z,down=true,east=true,north=false,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110011"
+    },
+    "axis=z,down=false,east=false,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001011"
+    },
+    "axis=z,down=true,east=false,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101011"
+    },
+    "axis=z,down=false,east=true,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011011"
+    },
+    "axis=z,down=true,east=true,north=true,south=false,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111011"
+    },
+    "axis=z,down=false,east=false,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_000111"
+    },
+    "axis=z,down=true,east=false,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_100111"
+    },
+    "axis=z,down=false,east=true,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_010111"
+    },
+    "axis=z,down=true,east=true,north=false,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_110111"
+    },
+    "axis=z,down=false,east=false,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_001111"
+    },
+    "axis=z,down=true,east=false,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_101111"
+    },
+    "axis=z,down=false,east=true,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_011111"
+    },
+    "axis=z,down=true,east=true,north=true,south=true,up=true,west=true": {
+      "model": "electricity_through_the_ages:block/rubber_insulated_wire_block_111111"
     }
   }
 }

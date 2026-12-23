@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "electricity_through_the_ages:copper_coil",
+    "I": "electricity_through_the_ages:iron_plate"
+  },
+  "pattern": [
+    "CCC",
+    "CIC",
+    "CCC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "electricity_through_the_ages:copper_coil_block"
+  }
+}

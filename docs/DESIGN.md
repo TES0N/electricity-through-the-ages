@@ -149,6 +149,16 @@ Each family has a historical line. Each later machine requires the previous mach
 
 Solar panels make DC. Wind turbines, after the first windmill, make AC. Steam, gas, and combustion start as DC and later drive AC machines.
 
+Early machines stay single blocks: the voltaic pile, hand crank, voltaic bench, basic batteries, solar panels, and the ore crusher. The larger mid and late machines are multiblocks.
+
+Cables are thin runs, not full blocks. A newly placed cable follows the facing direction. It opens another side only when a compatible cable or machine port touches that side, and power flows only on those connections. DC cable serves piles, batteries, dynamos, and DC machines. Single-phase cable serves street lights and household loads after a step-down transformer, distribution panel, or inverter. Three-phase cable serves alternators, industrial generators, and transmission. The three cables do not join each other.
+
+- Steam turbine: a 3 by 2 by 2 frame of boiler fireboxes, steel casings, copper coil blocks, and exhaust stacks. It makes AC only after the frame is assembled.
+- Diesel, gas-engine, modern combustion, and modern gas generators: a 3 by 2 by 2 frame of radiator vents, an engine block, steel casings, copper coil blocks, and exhaust pipes.
+- Modern wind turbine: the hub on five steel tower posts, with clear sky above. Output rises with altitude.
+
+Right-clicking the controller, or using an Engineer's Hammer, reports whether the machine is assembled or which block is missing. The handbook shows the layouts layer by layer.
+
 ## 8. Nuclear compatibility
 
 This mod does not add uranium and does not require a nuclear mod.

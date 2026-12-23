@@ -73,6 +73,17 @@
     "electricity_through_the_ages:wireless_charging_pad",
     "electricity_through_the_ages:nuclear_reactor",
     "electricity_through_the_ages:raw_voltaite_block",
-    "electricity_through_the_ages:ore_crusher"
+    "electricity_through_the_ages:ore_crusher",
+    "electricity_through_the_ages:steel_machine_casing",
+    "electricity_through_the_ages:copper_coil_block",
+    "electricity_through_the_ages:boiler_firebox",
+    "electricity_through_the_ages:exhaust_stack",
+    "electricity_through_the_ages:radiator_vent",
+    "electricity_through_the_ages:exhaust_pipe",
+    "electricity_through_the_ages:engine_block",
+    "electricity_through_the_ages:steel_tower_post",
+    "electricity_through_the_ages:dc_cable",
+    "electricity_through_the_ages:ac_single_phase_cable",
+    "electricity_through_the_ages:ac_three_phase_cable"
   ]
 }

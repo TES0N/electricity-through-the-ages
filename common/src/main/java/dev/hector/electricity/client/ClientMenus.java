@@ -22,6 +22,7 @@ public final class ClientMenus {
     @SuppressWarnings("unchecked")
     public static void register() {
         if (registered) {
+            registerRenderer();
             return;
         }
         int ready = 0;
@@ -38,6 +39,29 @@ public final class ClientMenus {
             ready++;
         }
         registered = ready == ModMenus.stations().length;
+        registerRenderer();
+    }
+
+    private static boolean rendererRegistered;
+
+    private static void registerRenderer() {
+        if (rendererRegistered || ModContent.ELECTRICAL_ENTITY == null) {
+            return;
+        }
+        try {
+            ResourceKey<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>> key =
+                    ResourceKey.create(net.minecraft.client.core.registries.ClientRegistries.BLOCK_ENTITY_RENDERER, ModContent.id("electrical"));
+            if (BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.getValue(key) == null) {
+                Registry.register(
+                        BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                        key,
+                        (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<dev.hector.electricity.block.ElectricalBlockEntity, ElectricalRenderer.State>) context -> new ElectricalRenderer()
+                );
+            }
+            rendererRegistered = BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.getValue(key) != null;
+        } catch (Throwable error) {
+            error.printStackTrace();
+        }
     }
 
     public static boolean screensReady() {

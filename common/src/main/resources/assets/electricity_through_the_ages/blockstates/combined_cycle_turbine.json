@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
       "model": "electricity_through_the_ages:block/combined_cycle_turbine"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/combined_cycle_turbine_on"
     }
   }
 }

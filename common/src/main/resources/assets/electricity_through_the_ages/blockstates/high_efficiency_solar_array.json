@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
       "model": "electricity_through_the_ages:block/high_efficiency_solar_array"
+    },
+    "lit=true": {
+      "model": "electricity_through_the_ages:block/high_efficiency_solar_array_on"
     }
   }
 }

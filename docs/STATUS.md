@@ -1,52 +1,53 @@
-# Version 0.2.2 status
+# Version 0.4.0 status
 
-Checked on 21 December 2026 against Minecraft 26.4.1 and Java 25.
+Checked on 23 December 2026 against Minecraft 26.4.1 and Java 25.
 
 ## Builds
 
 - Engine unit tests cover electricity math, distance loss, transformer step-up and step-down, tier levels, battery and generator progression, handbook text, alternate recipe cost, and nuclear compatibility staying off without another mod.
-- Fabric, NeoForge, and Forge compile and produce 0.2.2 jars.
+- Fabric, NeoForge, and Forge compile and produce 0.4.0 jars.
 
 ## End-to-end server tests
 
-Each loader ran a dedicated-server probe with nuclear compatibility off and on. The probe kept the 0.2.1 checks and added the survival loop: English names, the creative tab, ore loot, smelting, blasting, crafting-table recipes, hammer durability, and the powered ore crusher.
+Each loader ran a dedicated-server probe with nuclear compatibility off and on, then loaded a 0.3.0 world. The probe kept the 0.3.0 checks and added oriented cable placement, the three cable types, and legacy cable migration.
 
-| Loader | Nuclear off | Nuclear on |
-| --- | --- | --- |
-| Fabric development server | Pass | Pass |
-| NeoForge development server | Pass | Pass |
-| Forge production server | Pass | Pass |
+| Loader | Nuclear off | Nuclear on | 0.3.0 world |
+| --- | --- | --- | --- |
+| Fabric development server | Pass | Pass | Pass |
+| NeoForge development server | Pass | Pass | Pass |
+| Forge production server | Pass | Pass | Pass |
 
 On every passing run:
 
 - Every registered block and item had an English name. None fell back to a raw `item.` or `block.` key.
-- The creative tab title was `Electricity Through the Ages`, the icon was the voltaite ingot, and all 96 items were in the tab and in the creative search tab.
-- Voltaite ore and deepslate voltaite ore dropped raw voltaite with an iron pickaxe. Silk Touch dropped the ore block. Both ores require a pickaxe and an iron-tier tool. Every other block dropped itself.
-- Smelting and blasting raw voltaite, voltaite ore, deepslate voltaite ore, and voltaite dust each produced a voltaite ingot.
-- The Electrician's Handbook, Engineer's Hammer, copper plate, copper wire, and Voltaic Bench crafted from a crafting grid. Crafting a copper plate left the hammer in place with 1 durability used.
-- A voltaic pile powered an ore crusher at 12 V and 24 W, and one raw voltaite became two voltaite dust.
-- The earlier transformer, battery, station, and nuclear checks still passed. A long AC line stayed at 151 V and 252 W without transformers, and reached 239 V and 400 W with them.
+- The creative tab title was `Electricity Through the Ages`, and all 102 items were in the tab.
+- An isolated DC cable stayed a straight run. A straight run connected only along the line. A T-junction opened and closed again when the branch was removed.
+- DC cable and three-phase cable did not connect. A street light ran on single-phase cable and rejected three-phase cable.
+- A voltaic pile powered an arc lamp through DC cable. An alternator powered an induction motor through three-phase cable. A step-down transformer fed a street light through single-phase cable. An inverter and a rectifier bridged DC and single-phase AC.
+- Legacy copper wire placed by the probe migrated to DC cable and powered the lamp.
+- A 0.3.0 world with copper wire and high-voltage cable loaded. The copper wire became DC cable, and the high-voltage cable became three-phase cable. The voltaic pile, arc lamp, alternator, and induction motor stayed in place.
+- With the nuclear datapack loaded, the reactor heated a steam turbine to AC 1000 V. Without it, nuclear compatibility stayed off.
+- The earlier transformer, battery, station, ore, crafting, and multiblock checks still passed.
 
-Minecraft 26.4.1 ore loot tables use `condition` and `modifier`, matching the vanilla iron ore table. The older `conditions` and `functions` keys are not the 26.4.1 format.
+Forge was tested with the built jar on a production Forge 26.4.1-68.0.1 server.
 
-Forge's development `runServer` task is still avoided. Forge was tested with the built jar on a production Forge 26.4.1-68.0.1 server. The Forge jar does not declare a Mixin config. Hammer and wire-cutter durability on Forge is restored from the crafting event, because that event fires before the crafting grid is consumed.
+## Handbook, station, and world screens
 
-## Handbook and station screens
+A Fabric client ran at 854×480 on the virtual display and joined a gallery server.
 
-A Fabric client ran at 854×480 on the virtual display.
-
-- The creative inventory showed the Electricity Through the Ages tab, the voltaite ingot icon, and the English name Raw Voltaite. Creative search also found Raw Voltaite and labeled it with the mod tab name.
-- The Voltaic Bench screen showed `Level 5 / needs 0` and `1 / 23  2 Voltaite Plate` without cutting the text off. The panel stayed clear of the top-right chat notice.
-- The Electrician's Handbook page `From ore to usable metal` showed the path from the day-one handbook through ore, smelting, the crusher, the engineer's hammer, wire cutters, and the Voltaic Bench. The page text stayed readable at 854×480.
-
-The handbook no longer prints its pages, or a request to open the screen, in chat.
+- The item wall showed the creative items, including DC cable, single-phase cable, and three-phase cable.
+- Placed blocks showed the industrial machines, benches, batteries, and the three cable runs. DC, single-phase, and three-phase cables rendered as thin runs with distinct stripe colors, and a DC run did not join a neighboring three-phase cable.
+- Running generators and multiblocks showed lit faces, smoke, and steam.
+- The Voltaic Bench screen showed `Level 44 / needs 0` and `1 / 21  2 Voltaite Plate`.
+- The Electrician's Handbook showed the Cables and phases page and the ore page.
+- The steam turbine machine screen showed RUNNING, fuel ticks, AC 1000 V, and that the turbine was assembled.
 
 ## In the game
 
-- The creative tab lists ores and minerals, then tools and the handbook, then plates, wires, and components, then workbenches, batteries, generators, distribution and transformers, then machines and loads.
-- Block items use the block name prefix, and every block and item also has an English `item.` name.
-- Survival starts with the handbook from a book, a copper ingot, and paper. Plates and wires can be made with the hammer and wire cutters, then made more efficiently on the Voltaic Bench.
-- Recipe unlock advancements cover the crafting, smelting, and blasting recipes.
+- Cables place as a straight run along the facing axis and open only the arms that touch a compatible cable or machine port.
+- DC cable, single-phase cable, and three-phase cable have separate models, tooltips, recipes, and handbook text.
+- Worlds saved by 0.3.0 migrate old wire and high-voltage cable to the matching new cable.
+- Machines, benches, solar panels, and multiblock parts keep the industrial models from 0.3.0, with the 0.4.0 texture pass. Many machines still read as cubes with detailed faces.
 
 ## Quilt
 
@@ -57,6 +58,6 @@ Quilt Loader 0.31.0-beta.9 still cannot load this mod on Minecraft 26.4.1 with s
 - Rubber comes from smelting a slimeball. The rubber tree is later work.
 - Grid tie-in blocks for other mods' energy systems are later work.
 - Shocks and fires are not enabled.
-- Generator fuel is coal or charcoal. Gas and combustion machines do not yet burn a separate fuel.
-- Textures are original 16x16 patterns, not finished art.
-- This mod has not been released, and it is not on Modrinth or CurseForge.
+- Generator fuel is coal, charcoal, or a coal block. Gas and combustion machines do not yet burn a separate fuel.
+- Textures are original 16x16 industrial patterns.
+- This mod is on GitHub Releases. It is not on Modrinth or CurseForge.
