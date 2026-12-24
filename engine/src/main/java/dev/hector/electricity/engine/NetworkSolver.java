@@ -9,6 +9,9 @@ import java.util.List;
  * AC transformers raise voltage for the wire, then lower it again for the load.
  */
 public final class NetworkSolver {
+    /** A machine that gets less than half of its rated power draws it but cannot work. */
+    public static final double MINIMUM_SHARE = 0.5;
+
     private NetworkSolver() {
     }
 
@@ -88,6 +91,8 @@ public final class NetworkSolver {
 
         List<LoadResult> results = new ArrayList<>();
         double remaining = Math.max(0.0, suppliedWatts - loss);
+        // Every load gets the same share when the sources cannot carry them all.
+        double share = demandWatts <= 0.0 ? 1.0 : Math.min(1.0, remaining / demandWatts);
         double delivered = arrivedTransmission;
         for (Load load : loads) {
             Source supply = supplyFor(sources, load);
@@ -107,8 +112,11 @@ public final class NetworkSolver {
                     );
             delivered = loadVoltage;
             double speed = status.speedFactor(loadVoltage, load.ratedVoltage());
-            double watts = Math.min(load.ratedWatts(), remaining) * speed;
-            remaining = Math.max(0.0, remaining - watts);
+            double watts = load.ratedWatts() * share * speed;
+            if (speed > 0.0 && share < MINIMUM_SHARE) {
+                status = LoadStatus.SHORT_SUPPLY;
+                speed = 0.0;
+            }
             results.add(new LoadResult(load.name(), status, loadVoltage, watts, speed));
         }
 

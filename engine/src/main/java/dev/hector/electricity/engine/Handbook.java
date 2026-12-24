@@ -45,7 +45,7 @@ public final class Handbook {
         pages.add(new Page("Safe use", List.of(
                 "Match the machine to DC or AC. The wrong type makes it stop or run badly.",
                 "Too little voltage makes a machine slow. Too much voltage can damage it.",
-                "Do not exceed a wire's current rating. Fuses and breakers cut the circuit before it burns.",
+                "Do not exceed a wire's current rating. An overloaded network stops until you remove some load.",
                 "Use the cable that matches the machine port. DC, single-phase, and three-phase cables never join each other.",
                 "A transformer is for AC only. Use a rectifier to turn AC into DC, and an inverter to turn DC into AC.",
                 "Conversion loses about 8 percent of the power."
@@ -79,6 +79,31 @@ public final class Handbook {
                 "Wires become coils for stations, batteries, and generators."
         )));
 
+        pages.add(new Page("Machines that do work", List.of(
+                "Right-click a powered ore crusher with ore. It crushes one at a time.",
+                "Put a running motor against the crusher to crush more at once: 8 with a DC motor, 16 with a universal motor, 32 with an AC induction motor.",
+                "Right-click a powered electric furnace with ore, metal, sand, stone, or raw food. It smelts up to " + Smelting.BATCH + " at a time.",
+                "Arc lamps and street lights shine while they have power.",
+                "A DC distribution box anywhere on a DC network holds it at 120 V and gives each DC machine the voltage it needs. Use one to run machines from 24 V and 48 V batteries.",
+                "Machines share the power. If each one gets less than half of what it needs, they all stop with Not enough power."
+        ), "Generators & Power", "electric_furnace", List.of()));
+        pages.add(new Page("Switches, fuses, and breakers", List.of(
+                "Put these in line with the cable, so that all the power passes through them.",
+                "Knife switch, DC: right-click to open or close it.",
+                "Simple fuse, DC: blows above " + (int) Protection.ratedAmps("simple_fuse") + " A. Early fuse, DC: blows above " + (int) Protection.ratedAmps("early_fuse") + " A.",
+                "Repair a blown fuse by right-clicking it with copper wire.",
+                "Circuit breaker, three-phase: trips above " + (int) Protection.ratedAmps("circuit_breaker") + " A. Right-click to reset it.",
+                "Surge protector, three-phase: trips when a machine on its network gets too much voltage.",
+                "An open device cuts off only its own branch. The rest of the network keeps running."
+        ), "Generators & Power", "simple_fuse", List.of()));
+        pages.add(new Page("Portable power", List.of(
+                "A portable battery carries 50 Wh. Right-click a battery or cell with it to move the energy across.",
+                "A charging station stores energy from a 120 V DC supply. Right-click it with a portable battery to refill.",
+                "A wireless charging pad refills a portable battery carried by the nearest player within 4 blocks.",
+                "Voltaic piles, galvanic cells, and Daniell cells run down as they are used. Right-click one with a voltaite plate to renew it."
+        ), "Generators & Power", "portable_battery", List.of()));
+        pages.add(new Page("Generator fuel", FuelTable.handbookLines(), "Generators & Power", "steam_dynamo", List.of()));
+
         List<String> batteries = new ArrayList<>();
         for (BatterySpec battery : Catalogs.BATTERIES) {
             batteries.add(battery.capacityLine());
@@ -111,7 +136,7 @@ public final class Handbook {
                 "Diesel, gas-engine, modern combustion, and modern gas generators use the same 3 by 2 by 2 frame.",
                 "Bottom layer: Radiator Vent, controller, Radiator Vent, then Steel Machine Casing, Engine Block, Steel Machine Casing.",
                 "Top layer: Exhaust Pipe, Copper Coil Block, Exhaust Pipe, then Steel Machine Casing, Copper Coil Block, Steel Machine Casing.",
-                "The controller burns coal, charcoal, or a coal block only after the frame is assembled.",
+                "The controller burns fuel only after the frame is assembled. See Generator fuel.",
                 "Right-click or use an Engineer's Hammer to check the structure.",
                 "R radiator, D controller, S casing, E engine, P pipe, K coil."
         ), "Multiblocks", "diesel_generator", List.of(

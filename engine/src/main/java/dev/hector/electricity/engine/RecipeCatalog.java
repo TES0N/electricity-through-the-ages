@@ -142,6 +142,9 @@ public final class RecipeCatalog {
                 "Alternate when lead is unavailable: three iron ingots."));
         recipes.add(recipe("electric_furnace", "electric_furnace", 1, "Dynamo Workbench", Tier.EARLY_DC,
                 List.of(Ingredient.item("minecraft:furnace", 1), Ingredient.item("copper_coil", 2), Ingredient.item("iron_plate", 2)), ""));
+        recipes.add(recipe("portable_battery", "portable_battery", 1, "Dynamo Workbench", Tier.EARLY_DC,
+                List.of(Ingredient.item("daniell_cell", 1), Ingredient.item("lead_ingot", 1), Ingredient.item("copper_wire", 2)),
+                "Carries 50 Wh. Right-click a battery or cell to empty it there. Refill it at a charging station."));
         recipes.add(recipe("dc_distribution_box", "dc_distribution_box", 1, "Dynamo Workbench", Tier.EARLY_DC,
                 List.of(Ingredient.item("insulated_copper_wire", 4), Ingredient.item("copper_plate", 2), Ingredient.item("knife_switch", 1)), ""));
         recipes.add(recipe("early_fuse", "early_fuse", 1, "Dynamo Workbench", Tier.EARLY_DC,

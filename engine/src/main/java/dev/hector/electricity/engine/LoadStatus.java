@@ -7,7 +7,8 @@ public enum LoadStatus {
     WRONG_CURRENT("Wrong current type"),
     WRONG_FREQUENCY("Wrong frequency"),
     OVERVOLTAGE("Voltage too high"),
-    OVERLOAD("Overloaded");
+    OVERLOAD("Overloaded"),
+    SHORT_SUPPLY("Not enough power");
 
     private final String message;
 

@@ -199,6 +199,11 @@ The original design left some choices open. The first version uses these default
 - Levels: 0, 5, 12, 20, and 30.
 - Level checks apply to both crafting and placing.
 - Shocks and fires are not on yet. Fuses and current limits are part of the simulation.
+- An overloaded network stops. A fuse, breaker, or surge protector opens first and cuts off only its own branch.
+- Batteries drain when used, and only generators recharge them. Single-use cells run down and are renewed with a voltaite plate.
+- Placing a kind of block earns points once. Points from running machines have an hourly cap.
+- A DC distribution box holds a DC network at 120 V.
+- Combustion, gas, and steam generators have separate fuel lists.
 - A machine below its rated voltage runs slower, and stops below half voltage.
 - Frequency stays 60 Hz.
 - Rubber is smelted from a slimeball. The rubber tree is later work.

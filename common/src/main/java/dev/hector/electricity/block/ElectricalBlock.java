@@ -2,6 +2,7 @@ package dev.hector.electricity.block;
 
 import dev.hector.electricity.client.ClientAccess;
 import dev.hector.electricity.client.GeneratorEffects;
+import dev.hector.electricity.engine.Protection;
 import dev.hector.electricity.multiblock.Multiblocks;
 import dev.hector.electricity.progress.ElectricProgress;
 import dev.hector.electricity.registry.ModContent;
@@ -90,7 +91,7 @@ public class ElectricalBlock extends Block implements EntityBlock {
             player.sendSystemMessage(Component.literal("Requires Electricity level " + tier.requiredLevel()));
             return;
         }
-        ElectricProgress.add(serverLevel, player, 4, "place:" + machineId);
+        ElectricProgress.addOnce(serverLevel, player, 4, "place:" + machineId);
         for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
             CableBlock.refreshAt(level, pos.relative(direction));
         }
@@ -131,6 +132,9 @@ public class ElectricalBlock extends Block implements EntityBlock {
             if (machineId.equals("hand_crank_generator")) {
                 electrical.addFuel(80);
             }
+            if (Protection.canOpen(machineId) && (electrical.isOpen() ? !Protection.isFuse(machineId) : machineId.equals("knife_switch"))) {
+                electrical.setOpen(!electrical.isOpen());
+            }
             if (Multiblocks.isController(machineId)) {
                 Multiblocks.refresh(level, pos, machineId, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
                 player.sendSystemMessage(Component.literal(Multiblocks.inspect(level, pos, machineId)));
@@ -153,6 +157,9 @@ public class ElectricalBlock extends Block implements EntityBlock {
             return InteractionResult.SUCCESS;
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof ElectricalBlockEntity electrical && useSpecialItem(electrical, player, stack)) {
+            return InteractionResult.SUCCESS;
+        }
         if (blockEntity instanceof ElectricalBlockEntity electrical && electrical.acceptFuel(stack)) {
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
@@ -173,5 +180,37 @@ public class ElectricalBlock extends Block implements EntityBlock {
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.TRY_WITH_EMPTY_HAND;
+    }
+
+    /** Tools and parts that act on one kind of machine. Returns true when the item was used. */
+    private boolean useSpecialItem(ElectricalBlockEntity electrical, Player player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (stack.is(item -> item.is(ModContent.id("multimeter")))) {
+            // Read the block without also throwing a switch or turning a crank.
+            player.sendSystemMessage(Component.literal("Multimeter: " + electrical.statusLine()));
+            return true;
+        }
+        if (stack.is(item -> item.is(ModContent.id("portable_battery")))) {
+            return electrical.usePortableBattery(player, stack);
+        }
+        if (stack.is(item -> item.is(ModContent.id("voltaite_plate"))) && electrical.renewCell(player)) {
+            useOne(player, stack);
+            return true;
+        }
+        if (Protection.isFuse(machineId) && electrical.isOpen() && stack.is(item -> item.is(ModContent.id("copper_wire")))) {
+            electrical.setOpen(false);
+            useOne(player, stack);
+            player.sendSystemMessage(Component.literal("Repaired the fuse."));
+            return true;
+        }
+        return machineId.equals("electric_furnace") && electrical.smelt(player, stack);
+    }
+
+    private static void useOne(Player player, ItemStack stack) {
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
     }
 }

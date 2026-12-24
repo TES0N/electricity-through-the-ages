@@ -34,6 +34,16 @@ Quilt is not supported on Minecraft 26.4.1 right now.
 
 All blocks and items appear in the **Electricity Through the Ages** Creative tab and in Creative search.
 
+## Using your power
+
+- **Ore Crusher:** right-click with ore. A running motor against it crushes up to 32 at once.
+- **Electric Furnace:** right-click with ore, metal, sand, stone, or raw food to smelt up to 8 at a time.
+- **Lamps:** arc lamps and street lights shine while powered.
+- **DC distribution box:** holds a DC network at 120 V, so batteries can run any DC machine.
+- **Protection:** knife switches, fuses, circuit breakers, and surge protectors cut off their own branch.
+- **Portable Battery:** refill it at a charging station or wireless pad, then empty it into any battery.
+- **Fuel:** steam burns coal or wood, gas engines burn coal gas or biogas, and combustion engines burn alcohol or seed oil. The handbook lists the times.
+
 ## Cables
 
 Version 0.4.0 uses three cables that never join each other:

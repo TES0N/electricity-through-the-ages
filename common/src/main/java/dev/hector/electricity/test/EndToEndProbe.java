@@ -728,6 +728,7 @@ public final class EndToEndProbe {
         ok &= checkTableCrafting(lines);
         ok &= checkHammerSurvivesCraft(lines);
         ok &= checkCrusher(lines);
+        ok &= checkWorkingMachines(lines);
         return ok;
     }
 
@@ -986,6 +987,50 @@ public final class EndToEndProbe {
             error.printStackTrace();
             return false;
         }
+    }
+
+    /** Lamps, the switch, the electric furnace, the portable battery, and one-time placement points. */
+    private static boolean checkWorkingMachines(List<String> lines) {
+        ServerLevel level = server.overworld();
+        ServerPlayer player = mockPlayer(level);
+        var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+
+        BlockPos pile = new BlockPos(4, 92, 10);
+        place(level, pile, "voltaic_pile");
+        place(level, pile.east(), "knife_switch");
+        place(level, pile.east(2), "arc_lamp");
+        ElectricalBlockEntity knife = (ElectricalBlockEntity) level.getBlockEntity(pile.east());
+        ElectricalBlockEntity lamp = (ElectricalBlockEntity) level.getBlockEntity(pile.east(2));
+        lamp.solveNow(level);
+        boolean shines = level.getBlockState(pile.east(2)).getValue(lit);
+        knife.setOpen(true);
+        lamp.solveNow(level);
+        boolean dark = !level.getBlockState(pile.east(2)).getValue(lit);
+
+        BlockPos dynamo = new BlockPos(4, 92, 14);
+        place(level, dynamo, "steam_dynamo");
+        place(level, dynamo.east(), "electric_furnace");
+        ((ElectricalBlockEntity) level.getBlockEntity(dynamo)).addFuel(400);
+        ItemStack iron = new ItemStack(Items.RAW_IRON, 10);
+        ((ElectricalBlockEntity) level.getBlockEntity(dynamo.east())).smelt(player, iron);
+        boolean smelted = iron.getCount() == 2 && count(player, Items.IRON_INGOT) == 8;
+
+        BlockPos storage = new BlockPos(4, 92, 18);
+        place(level, storage, "lead_acid_battery");
+        ElectricalBlockEntity battery = (ElectricalBlockEntity) level.getBlockEntity(storage);
+        ItemStack portable = new ItemStack(ModContent.ITEMS.get("portable_battery"));
+        battery.usePortableBattery(player, portable);
+        boolean moved = battery.storedWattHours() == 50.0 && portable.getDamageValue() == 100;
+
+        ElectricProgress.addOnce(level, player, 60, "place:e2e-once");
+        int first = ElectricProgress.level(player);
+        ElectricProgress.addOnce(level, player, 60, "place:e2e-once");
+        boolean once = first == 3 && ElectricProgress.level(player) == first;
+
+        boolean ok = shines && dark && smelted && moved && once;
+        lines.add((ok ? "PASS" : "FAIL") + " working machines lampOn=" + shines + " switchOff=" + dark
+                + " smelted=" + smelted + " portable=" + moved + " pointsOnce=" + once);
+        return ok;
     }
 
     private static boolean checkCrusher(List<String> lines) {

@@ -130,7 +130,7 @@ public final class StationCrafting {
         }
     }
 
-    private static boolean matches(ItemStack stack, Ingredient ingredient) {
+    public static boolean matches(ItemStack stack, Ingredient ingredient) {
         if (stack.isEmpty()) {
             return false;
         }
@@ -142,7 +142,7 @@ public final class StationCrafting {
         return stack.is(holder -> holder.is(id));
     }
 
-    private static ItemStack stackOf(String id, int count) {
+    public static ItemStack stackOf(String id, int count) {
         Identifier identifier = id.contains(":") ? Identifier.parse(id) : ModContent.id(id);
         Item item = BuiltInRegistries.ITEM.getValue(identifier);
         return new ItemStack(item, count);

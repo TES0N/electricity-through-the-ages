@@ -57,7 +57,7 @@ public class StationBlock extends Block {
             player.sendSystemMessage(Component.literal("Requires Electricity level " + tier.requiredLevel()));
             return;
         }
-        ElectricProgress.add(serverLevel, player, 6, "place:" + stationName);
+        ElectricProgress.addOnce(serverLevel, player, 6, "place:" + stationName);
     }
 
     @Override

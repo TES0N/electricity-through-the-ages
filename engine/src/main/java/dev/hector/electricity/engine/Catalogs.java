@@ -1,6 +1,9 @@
 package dev.hector.electricity.engine;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class Catalogs {
     private Catalogs() {
@@ -132,6 +135,21 @@ public final class Catalogs {
             CurrentKind kind, double voltage, double watts, String history
     ) {
         return new GeneratorSpec(id, name, family, familyTier, year, tier, previous, kind, voltage, watts, history);
+    }
+
+    private static final Map<String, GeneratorSpec> GENERATOR_BY_ID =
+            GENERATORS.stream().collect(Collectors.toMap(GeneratorSpec::id, Function.identity()));
+    private static final Map<String, BatterySpec> BATTERY_BY_ID =
+            BATTERIES.stream().collect(Collectors.toMap(BatterySpec::id, Function.identity()));
+
+    /** The generator with this id, or null. */
+    public static GeneratorSpec findGenerator(String id) {
+        return GENERATOR_BY_ID.get(id);
+    }
+
+    /** The battery or cell with this id, or null. */
+    public static BatterySpec findBattery(String id) {
+        return BATTERY_BY_ID.get(id);
     }
 
     public static BatterySpec battery(String id) {

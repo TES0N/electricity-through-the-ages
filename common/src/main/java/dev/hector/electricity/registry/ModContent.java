@@ -61,14 +61,14 @@ public final class ModContent {
             "copper_wire", "voltaite_wire", "insulated_copper_wire", "rubber_insulated_wire",
             "rubber", "lead_ingot", "copper_coil", "magnet", "electromagnet",
             "diode", "transistor", "circuit_board", "engineers_hammer", "wire_cutters",
-            "multimeter", "electrician_handbook", "nuclear_control_rod"
+            "multimeter", "electrician_handbook", "nuclear_control_rod", "portable_battery"
     );
 
     /** Creative tab order: ores, tools, metal parts, stations, batteries, generators, distribution, machines. */
     public static final List<String> TAB_ORDER = List.of(
             "voltaite_ore", "deepslate_voltaite_ore", "raw_voltaite", "raw_voltaite_block", "voltaite_dust",
             "voltaite_ingot", "voltaite_block",
-            "engineers_hammer", "wire_cutters", "electrician_handbook", "multimeter",
+            "engineers_hammer", "wire_cutters", "electrician_handbook", "multimeter", "portable_battery",
             "copper_plate", "iron_plate", "voltaite_plate",
             "copper_wire", "voltaite_wire", "insulated_copper_wire", "rubber_insulated_wire",
             "rubber", "lead_ingot", "copper_coil", "magnet", "electromagnet",
@@ -225,14 +225,15 @@ public final class ModContent {
             }
             return new MultiblockPartBlock(partProperties, blockId);
         }
-        boolean litMachine = Multiblocks.isGenerator(blockId);
+        boolean lamp = blockId.equals("arc_lamp") || blockId.equals("street_light");
+        boolean litMachine = lamp || Multiblocks.isGenerator(blockId);
         ElectricalBlock.prepare(litMachine);
         BlockBehaviour.Properties machineProperties = properties;
         if (needsOpenModel(blockId)) {
             machineProperties = machineProperties.noOcclusion();
         }
         if (litMachine) {
-            machineProperties = machineProperties.lightLevel(state -> state.getValue(ElectricalBlock.LIT) ? 11 : 0);
+            machineProperties = machineProperties.lightLevel(state -> state.getValue(ElectricalBlock.LIT) ? (lamp ? 15 : 11) : 0);
         }
         return new ElectricalBlock(machineProperties, blockId, tierOf(blockId));
     }
@@ -259,6 +260,10 @@ public final class ModContent {
         }
         if (itemId.equals("multimeter")) {
             return new MultimeterItem(properties.stacksTo(1));
+        }
+        if (itemId.equals("portable_battery")) {
+            // The durability bar shows the charge.
+            return new Item(properties.durability(dev.hector.electricity.engine.PortableCharge.UNITS).stacksTo(1));
         }
         if (itemId.equals("engineers_hammer") || itemId.equals("wire_cutters")) {
             Item tool = new Item(properties.durability(128).stacksTo(1));

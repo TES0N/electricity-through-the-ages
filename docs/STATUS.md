@@ -1,3 +1,15 @@
+# Unreleased changes after 0.4.0
+
+These changes have **not** been built or run against Minecraft yet. The engine rules pass their unit tests. The machine code was run only against small stand-ins for the Minecraft classes. The server probe has a new "working machines" check.
+
+- Batteries no longer charge themselves, and single-use cells run down.
+- Points from running machines return every hour. Placing the same kind of block again earns nothing. Both are saved with the world.
+- Each network is solved once per cycle instead of being searched by every block. The limit is 1,024 blocks, up from 256.
+- Machines share power. If each gets less than half of what it needs, they stop with "Not enough power".
+- New behavior: electric furnace, motors, lamps, distribution box, charging station, wireless pad, portable battery, switch, fuses, breaker, surge protector, and separate fuels.
+- Not done: the voltage regulator, grid controller, sensor, and electric bell still have no effect. A battery or cell loses its state of charge when it is broken and placed again.
+- The electric furnace has a fixed list, so it does not smelt items from other mods.
+
 # Version 0.4.0 status
 
 Checked on 23 December 2026 against Minecraft 26.4.1 and Java 25.
@@ -58,6 +70,5 @@ Quilt Loader 0.31.0-beta.9 still cannot load this mod on Minecraft 26.4.1 with s
 - Rubber comes from smelting a slimeball. The rubber tree is later work.
 - Grid tie-in blocks for other mods' energy systems are later work.
 - Shocks and fires are not enabled.
-- Generator fuel is coal, charcoal, or a coal block. Gas and combustion machines do not yet burn a separate fuel.
 - Textures are original 16x16 industrial patterns.
 - This mod is on GitHub Releases. It is not on Modrinth or CurseForge.

@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
+      "model": "electricity_through_the_ages:block/arc_lamp"
+    },
+    "lit=true": {
       "model": "electricity_through_the_ages:block/arc_lamp"
     }
   }
