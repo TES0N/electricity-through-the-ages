@@ -1,6 +1,6 @@
 # Unreleased changes after 0.4.0
 
-These changes have **not** been built or run against Minecraft yet. The engine rules pass their unit tests. The machine code was run only against small stand-ins for the Minecraft classes. The server probe has a new "working machines" check.
+Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass there. These changes have **not** been played or run on a server yet. The machine code was run only against small stand-ins for the Minecraft classes. The server probe has a new "working machines" check.
 
 - Batteries no longer charge themselves, and single-use cells run down.
 - Points from running machines return every hour. Placing the same kind of block again earns nothing. Both are saved with the world.
