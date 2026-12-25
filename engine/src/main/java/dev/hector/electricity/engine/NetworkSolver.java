@@ -46,6 +46,31 @@ public final class NetworkSolver {
     }
 
     public static Solution solve(List<Source> sources, List<Load> loads, WireMaterial wire, int distanceBlocks, Transformers transformers) {
+        return solve(sources, loads, wire, distanceBlocks, transformers, false);
+    }
+
+    /**
+     * How many loads from the start of the list can run together. The rest have to be switched off so that
+     * the network is neither overloaded nor short of power. Returns 0 when not even the first one can run.
+     */
+    public static int loadsToKeep(List<Source> sources, List<Load> loads, WireMaterial wire, int distanceBlocks, Transformers transformers, boolean regulated) {
+        int fits = 0;
+        int tooMany = loads.size() + 1;
+        while (tooMany - fits > 1) {
+            int middle = (fits + tooMany) >>> 1;
+            boolean strained = solve(sources, loads.subList(0, middle), wire, distanceBlocks, transformers, regulated).loads().stream()
+                    .anyMatch(result -> result.status() == LoadStatus.OVERLOAD || result.status() == LoadStatus.SHORT_SUPPLY);
+            if (strained) {
+                tooMany = middle;
+            } else {
+                fits = middle;
+            }
+        }
+        return fits;
+    }
+
+    /** A regulated network holds its AC machines at their rated voltage, within the regulator's range. */
+    public static Solution solve(List<Source> sources, List<Load> loads, WireMaterial wire, int distanceBlocks, Transformers transformers, boolean regulated) {
         if (sources.isEmpty()) {
             List<LoadResult> dark = new ArrayList<>();
             for (Load load : loads) {
@@ -100,6 +125,9 @@ public final class NetworkSolver {
             double loadVoltage = transmissionVoltage <= 0.0
                     ? 0.0
                     : arrivedTransmission * (loadSideVoltage / transmissionVoltage);
+            if (regulated && supply.kind() == CurrentKind.AC) {
+                loadVoltage = ElectricityMath.regulatedVoltage(loadVoltage, load.ratedVoltage());
+            }
             LoadStatus status = overloaded
                     ? LoadStatus.OVERLOAD
                     : ElectricityMath.evaluateLoad(

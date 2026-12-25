@@ -63,6 +63,14 @@ public final class ElectricityMath {
         return inputCurrent * (inputVoltage / outputVoltage);
     }
 
+    /**
+     * A voltage regulator corrects a voltage between half and one and a half times the rating.
+     * Anything further off needs a transformer.
+     */
+    public static double regulatedVoltage(double voltage, double ratedVoltage) {
+        return voltage >= ratedVoltage * 0.5 && voltage <= ratedVoltage * 1.5 ? ratedVoltage : voltage;
+    }
+
     public static boolean frequencyMatches(double suppliedHz, double ratedHz) {
         return Math.abs(suppliedHz - ratedHz) < 0.5;
     }

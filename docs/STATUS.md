@@ -1,6 +1,6 @@
 # Unreleased changes after 0.4.0
 
-Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass there. These changes have **not** been played or run on a server yet. The machine code was run only against small stand-ins for the Minecraft classes. The server probe has a new "working machines" check.
+Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass there. The server probe passes on a Fabric development server on GitHub with nuclear compatibility off, including new checks for the machines, the electric bell, sensor, voltage regulator, grid controller, charging station, and electric furnace. These changes have **not** been run on a NeoForge or Forge server, tried with a 0.4.0 world, or played by hand yet.
 
 - Batteries no longer charge themselves, and single-use cells run down.
 - The charging station is a machine again. It was built as a crafting station by mistake.
@@ -11,8 +11,8 @@ Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass ther
 - Machines share power. If each gets less than half of what it needs, they stop with "Not enough power".
 - New behavior: electric furnace, motors, lamps, distribution box, charging station, wireless pad, portable battery, switch, fuses, breaker, surge protector, and separate fuels.
 - Generators that burn fuel have a fuel slot. The ore crusher and electric furnace have an input and an output slot. Hoppers fill and empty them, and breaking the machine drops what is inside. The pipes of other mods are not tested.
-- Not done: the voltage regulator, grid controller, sensor, and electric bell still have no effect.
-- The electric furnace has a fixed list, so it does not smelt items from other mods.
+- The electric bell, voltage regulator, grid controller, and sensor now have an effect. The original design never said what they do, so these effects are guesses based on their names, recipes, and cable types. Section 12 of the design lists them.
+- The electric furnace uses the game's smelting recipes instead of a fixed list, so it smelts items from other mods.
 
 # Version 0.4.0 status
 

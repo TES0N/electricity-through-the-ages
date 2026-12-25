@@ -203,6 +203,11 @@ The original design left some choices open. The first version uses these default
 - Batteries drain when used, and only generators recharge them. Single-use cells run down and are renewed with a voltaite plate.
 - Placing a kind of block earns points once. Points from running machines have an hourly cap.
 - A DC distribution box holds a DC network at 120 V.
+- An electric bell rings while it has power.
+- A voltage regulator holds AC machines at their rated voltage when the supply is between 50 and 150 percent of it. Outside that range a transformer is needed.
+- A grid controller switches off the biggest machines when the network is short of power or overloaded, so the rest keep running.
+- A sensor gives a redstone signal for the combined charge of its DC network: 0 empty, 15 full. Without a cell or battery it gives 15 while there is DC power.
+- The electric furnace uses the game's smelting recipes, so datapacks and other mods work in it.
 - Combustion, gas, and steam generators have separate fuel lists.
 - A machine below its rated voltage runs slower, and stops below half voltage.
 - Frequency stays 60 Hz.

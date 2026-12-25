@@ -9,6 +9,7 @@ import dev.hector.electricity.progress.ElectricProgress;
 import dev.hector.electricity.registry.ModContent;
 import dev.hector.electricity.registry.ModMenus;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,7 @@ import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -134,6 +136,16 @@ public class ElectricalBlock extends Block implements EntityBlock, WorldlyContai
         if (Multiblocks.isController(machineId)) {
             Multiblocks.setPartsLit(level, pos, machineId, false);
         }
+    }
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return machineId.equals("sensor");
+    }
+
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return isSignalSource(state) && level.getBlockEntity(pos) instanceof ElectricalBlockEntity sensor ? sensor.signal() : 0;
     }
 
     @Override
