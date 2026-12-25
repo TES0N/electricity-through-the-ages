@@ -729,6 +729,8 @@ public final class EndToEndProbe {
         ok &= checkHammerSurvivesCraft(lines);
         ok &= checkCrusher(lines);
         ok &= checkWorkingMachines(lines);
+        ok &= checkGridHelpers(lines);
+        ok &= checkFurnaceRecipes(lines);
         return ok;
     }
 
@@ -1031,6 +1033,141 @@ public final class EndToEndProbe {
         lines.add((ok ? "PASS" : "FAIL") + " working machines lampOn=" + shines + " switchOff=" + dark
                 + " smelted=" + smelted + " portable=" + moved + " pointsOnce=" + once);
         return ok;
+    }
+
+    /** The electric bell, sensor, voltage regulator, grid controller, and charging station. */
+    private static boolean checkGridHelpers(List<String> lines) {
+        ServerLevel level = server.overworld();
+
+        BlockPos pile = new BlockPos(4, 92, 22);
+        place(level, pile, "voltaic_pile");
+        place(level, pile.east(), "knife_switch");
+        place(level, pile.east(2), "electric_bell");
+        ElectricalBlockEntity knife = entity(level, pile.east());
+        ElectricalBlockEntity bell = entity(level, pile.east(2));
+        knife.setOpen(true);
+        bell.solveCycle(level);
+        boolean quiet = bell.lastRing() < 0;
+        knife.setOpen(false);
+        bell.solveCycle(level);
+        boolean rings = quiet && bell.lastRing() == level.getGameTime();
+
+        // Redstone wire beside the sensor shows that the signal reaches other blocks.
+        BlockPos storage = new BlockPos(4, 92, 26);
+        place(level, storage, "lead_acid_battery");
+        place(level, storage.east(), "sensor");
+        ElectricalBlockEntity battery = entity(level, storage);
+        ElectricalBlockEntity sensor = entity(level, storage.east());
+        sensor.solveNow(level);
+        int empty = level.getSignal(storage.east(), net.minecraft.core.Direction.EAST);
+        BlockPos wire = storage.east(2);
+        level.setBlock(wire.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3, 0);
+        level.setBlock(wire, net.minecraft.world.level.block.Blocks.REDSTONE_WIRE.defaultBlockState(), 3, 0);
+        ServerPlayer player = mockPlayer(level);
+        for (int i = 0; i < 20; i++) {
+            battery.usePortableBattery(player, new ItemStack(ModContent.ITEMS.get("portable_battery")));
+        }
+        sensor.solveNow(level);
+        int half = level.getSignal(storage.east(), net.minecraft.core.Direction.EAST);
+        int onWire = level.getBlockState(wire).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER);
+        boolean senses = empty == 0 && half == 8 && onWire == 8;
+
+        // A long line sags, and the regulator makes up for it.
+        BlockPos line = new BlockPos(0, 94, 48);
+        place(level, line, "alternator");
+        entity(level, line).addFuel(4000);
+        int length = 300;
+        for (int x = 1; x <= length; x++) {
+            place(level, line.offset(x, 0, 0), "ac_three_phase_cable");
+        }
+        BlockPos end = line.offset(length + 1, 0, 0);
+        place(level, end, "ac_induction_motor");
+        place(level, end.above(), "ac_induction_motor");
+        place(level, end.below(), "ac_induction_motor");
+        refreshCables(level, line, length);
+        ElectricalBlockEntity motor = entity(level, end);
+        motor.solveNow(level);
+        String sagging = motor.status();
+        place(level, end.east(), "voltage_regulator");
+        motor.solveNow(level);
+        String held = motor.status();
+        boolean regulates = sagging.startsWith("Voltage too low") && held.startsWith("Running (240 V");
+
+        // 2,000 W for eleven 400 W motors: without a controller they all stop.
+        BlockPos plant = new BlockPos(4, 94, 60);
+        place(level, plant, "alternator");
+        entity(level, plant).addFuel(4000);
+        List<ElectricalBlockEntity> motors = new ArrayList<>();
+        for (int x = 1; x <= 11; x++) {
+            place(level, plant.east(x), "ac_induction_motor");
+            motors.add(entity(level, plant.east(x)));
+        }
+        motors.getFirst().solveNow(level);
+        long before = motors.stream().filter(one -> one.status().startsWith("Running")).count();
+        place(level, plant.above(), "grid_controller");
+        motors.getFirst().solveNow(level);
+        long after = motors.stream().filter(one -> one.status().startsWith("Running")).count();
+        long off = motors.stream().filter(one -> one.status().startsWith("Switched off")).count();
+        String controller = entity(level, plant.above()).status();
+        boolean sheds = before == 0 && after > 0 && off > 0 && after + off == 11;
+
+        BlockPos dynamo = new BlockPos(4, 92, 30);
+        place(level, dynamo, "steam_dynamo");
+        place(level, dynamo.east(), "charging_station");
+        entity(level, dynamo).addFuel(400);
+        boolean charges = level.getBlockEntity(dynamo.east()) instanceof ElectricalBlockEntity;
+        String charging = "no block entity";
+        if (charges) {
+            entity(level, dynamo.east()).solveCycle(level);
+            charges = entity(level, dynamo.east()).storedWattHours() > 0;
+            charging = entity(level, dynamo.east()).status();
+        }
+
+        lines.add((rings ? "PASS" : "FAIL") + " electric bell quietWhenOpen=" + quiet + " status=" + bell.status());
+        lines.add((senses ? "PASS" : "FAIL") + " sensor empty=" + empty + " half=" + half + " wire=" + onWire + " status=" + sensor.status());
+        lines.add((regulates ? "PASS" : "FAIL") + " voltage regulator before=" + sagging + " after=" + held);
+        lines.add((sheds ? "PASS" : "FAIL") + " grid controller before=" + before + " after=" + after + " off=" + off + " status=" + controller);
+        lines.add((charges ? "PASS" : "FAIL") + " charging station " + charging);
+        return rings && senses && regulates && sheds && charges;
+    }
+
+    /** The electric furnace must give what a normal furnace gives, for every smelting recipe that is loaded. */
+    private static boolean checkFurnaceRecipes(List<String> lines) {
+        ServerLevel level = server.overworld();
+        BlockPos dynamo = new BlockPos(4, 92, 34);
+        place(level, dynamo, "steam_dynamo");
+        place(level, dynamo.east(), "electric_furnace");
+        entity(level, dynamo).addFuel(4000);
+        ServerPlayer player = mockPlayer(level);
+        // Logs were never in the old fixed list.
+        ItemStack logs = new ItemStack(Items.OAK_LOG, 3);
+        boolean used = entity(level, dynamo.east()).smelt(player, logs);
+        boolean charcoal = used && logs.isEmpty() && count(player, Items.CHARCOAL) == 3;
+        boolean refused = !entity(level, dynamo.east()).smelt(player, new ItemStack(Items.STICK));
+
+        int smeltable = 0;
+        int wrong = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            ItemStack stack = new ItemStack(item);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            var input = new net.minecraft.world.item.crafting.SingleRecipeInput(stack);
+            var found = server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, input, level);
+            ItemStack given = dev.hector.electricity.craft.FurnaceRecipes.result(level, stack);
+            if (found.isEmpty() ? !given.isEmpty() : !ItemStack.matches(given, found.get().value().assemble(input))) {
+                wrong++;
+            }
+            smeltable += found.isEmpty() ? 0 : 1;
+        }
+        boolean ok = charcoal && refused && wrong == 0 && smeltable > 50;
+        lines.add((ok ? "PASS" : "FAIL") + " electric furnace recipes smeltable=" + smeltable + " wrong=" + wrong
+                + " charcoal=" + charcoal + " refusesStick=" + refused);
+        return ok;
+    }
+
+    private static ElectricalBlockEntity entity(ServerLevel level, BlockPos pos) {
+        return (ElectricalBlockEntity) level.getBlockEntity(pos);
     }
 
     private static boolean checkCrusher(List<String> lines) {

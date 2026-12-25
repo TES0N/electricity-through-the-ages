@@ -82,9 +82,10 @@ public final class Handbook {
         pages.add(new Page("Machines that do work", List.of(
                 "Right-click a powered ore crusher with ore. It crushes one at a time.",
                 "Put a running motor against the crusher to crush more at once: 8 with a DC motor, 16 with a universal motor, 32 with an AC induction motor.",
-                "Right-click a powered electric furnace with ore, metal, sand, stone, or raw food. It smelts up to " + Smelting.BATCH + " at a time.",
+                "Right-click a powered electric furnace with anything a normal furnace can smelt, including items from other mods. It smelts up to " + Smelting.BATCH + " at a time.",
                 "Arc lamps and street lights shine while they have power.",
                 "A DC distribution box anywhere on a DC network holds it at 120 V and gives each DC machine the voltage it needs. Use one to run machines from 24 V and 48 V batteries.",
+                "An electric bell rings for as long as it has 12 V DC. Put a knife switch in line to ring it by hand.",
                 "Machines share the power. If each one gets less than half of what it needs, they all stop with Not enough power."
         ), "Generators & Power", "electric_furnace", List.of()));
         pages.add(new Page("Switches, fuses, and breakers", List.of(
@@ -96,6 +97,13 @@ public final class Handbook {
                 "Surge protector, three-phase: trips when a machine on its network gets too much voltage.",
                 "An open device cuts off only its own branch. The rest of the network keeps running."
         ), "Generators & Power", "simple_fuse", List.of()));
+        pages.add(new Page("Regulators, controllers, and sensors", List.of(
+                "One of each is enough for a whole network. They use no power.",
+                "Voltage regulator, three-phase: holds AC machines at their rated voltage when the supply is between half and one and a half times that. Use it at the end of a long line. A larger difference needs a transformer.",
+                "Grid controller, three-phase: when there is too little power or too much current, it switches off the biggest machines first, so the others keep running. They come back when there is enough power.",
+                "Sensor, DC: gives a redstone signal for the charge of all cells and batteries on its network, from 0 when empty to 15 when full.",
+                "Without a cell or battery, the sensor gives 15 while its network has DC power."
+        ), "Generators & Power", "sensor", List.of()));
         pages.add(new Page("Portable power", List.of(
                 "A portable battery carries 50 Wh. Right-click a battery or cell with it to move the energy across.",
                 "A charging station stores energy from a 120 V DC supply. Right-click it with a portable battery to refill.",

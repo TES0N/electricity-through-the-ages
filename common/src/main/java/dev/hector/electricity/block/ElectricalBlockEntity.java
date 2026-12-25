@@ -2,6 +2,7 @@ package dev.hector.electricity.block;
 
 import dev.hector.electricity.cable.CableMigration;
 import dev.hector.electricity.cable.CablePorts;
+import dev.hector.electricity.craft.FurnaceRecipes;
 import dev.hector.electricity.craft.Metalworking;
 import dev.hector.electricity.craft.StationCrafting;
 import dev.hector.electricity.engine.BatterySpec;
@@ -10,10 +11,10 @@ import dev.hector.electricity.engine.CurrentKind;
 import dev.hector.electricity.engine.EnergyStore;
 import dev.hector.electricity.engine.FuelTable;
 import dev.hector.electricity.engine.GeneratorSpec;
-import dev.hector.electricity.engine.Ingredient;
 import dev.hector.electricity.engine.NetworkSolver;
 import dev.hector.electricity.engine.PortableCharge;
 import dev.hector.electricity.engine.Protection;
+import dev.hector.electricity.engine.Sensing;
 import dev.hector.electricity.engine.Smelting;
 import dev.hector.electricity.engine.WireMaterial;
 import dev.hector.electricity.multiblock.Multiblocks;
@@ -53,6 +54,8 @@ public class ElectricalBlockEntity extends BlockEntity {
     private static final int MAX_NETWORK = 1024;
     /** What a DC distribution box holds its network at. */
     private static final double REGULATED_VOLTS = 120.0;
+    /** A powered bell rings once in this many ticks. */
+    private static final int RING_TICKS = 20;
 
     private int fuelTicks;
     private double storedWattSeconds;
@@ -64,6 +67,9 @@ public class ElectricalBlockEntity extends BlockEntity {
     private boolean open;
     private long lastSolved = -1;
     private long nextWork;
+    /** The redstone signal a sensor gives. */
+    private int signal;
+    private long lastRing = -1;
 
     public ElectricalBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.ELECTRICAL_ENTITY, pos, state);
@@ -140,14 +146,8 @@ public class ElectricalBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel) || stack.isEmpty()) {
             return false;
         }
-        String result = null;
-        for (Map.Entry<String, String> entry : Smelting.RESULTS.entrySet()) {
-            if (StationCrafting.matches(stack, Ingredient.item(entry.getKey(), 1))) {
-                result = entry.getValue();
-                break;
-            }
-        }
-        if (result == null) {
+        ItemStack result = FurnaceRecipes.result(serverLevel, stack);
+        if (result.isEmpty()) {
             return false;
         }
         solve(serverLevel, 0);
@@ -161,11 +161,16 @@ public class ElectricalBlockEntity extends BlockEntity {
         }
         nextWork = serverLevel.getGameTime() + Smelting.COOLDOWN_TICKS;
         int amount = Math.min(stack.getCount(), Smelting.BATCH);
-        ItemStack smelted = StationCrafting.stackOf(result, amount);
         if (!player.getAbilities().instabuild) {
             stack.shrink(amount);
         }
-        player.getInventory().placeItemBackInInventory(smelted, net.minecraft.util.Prediction.SERVER_ONLY);
+        // A recipe from another mod can make several items from one, which may not fit in one stack.
+        for (int left = result.getCount() * amount; left > 0; left -= result.getMaxStackSize()) {
+            player.getInventory().placeItemBackInInventory(
+                    result.copyWithCount(Math.min(left, result.getMaxStackSize())),
+                    net.minecraft.util.Prediction.SERVER_ONLY
+            );
+        }
         tell(player, "Smelted " + amount + " items.");
         return true;
     }
@@ -253,6 +258,31 @@ public class ElectricalBlockEntity extends BlockEntity {
         sync();
     }
 
+    /** The redstone signal this block gives. Only a sensor gives one. */
+    public int signal() {
+        return signal;
+    }
+
+    /** The game time of the last ring, or -1 when this bell has never rung. */
+    public long lastRing() {
+        return lastRing;
+    }
+
+    private void setSignal(ServerLevel level, int strength) {
+        if (signal != strength) {
+            signal = strength;
+            setChanged();
+            level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    private void ring(ServerLevel level) {
+        if (lastRing < 0 || level.getGameTime() - lastRing >= RING_TICKS) {
+            lastRing = level.getGameTime();
+            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.2f);
+        }
+    }
+
     private boolean isRunning() {
         return status != null && status.startsWith("Running");
     }
@@ -280,6 +310,11 @@ public class ElectricalBlockEntity extends BlockEntity {
         solve(level, 0);
     }
 
+    /** Runs one full cycle now, with its use of fuel and energy. */
+    public void solveCycle(ServerLevel level) {
+        solve(level, SOLVE_TICKS);
+    }
+
     public static void tick(Level level, BlockPos pos, ElectricalBlockEntity entity) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
@@ -298,7 +333,7 @@ public class ElectricalBlockEntity extends BlockEntity {
         }
         // The first block of a network to tick solves it for all the others.
         if (entity.lastSolved != serverLevel.getGameTime()) {
-            entity.solve(serverLevel, SOLVE_TICKS);
+            entity.solveCycle(serverLevel);
         }
     }
 
@@ -337,6 +372,10 @@ public class ElectricalBlockEntity extends BlockEntity {
     private record Supply(NetworkSolver.Source source, int order) {
     }
 
+    /** One machine that wants power. */
+    private record Demand(ElectricalBlockEntity node, NetworkSolver.Load load) {
+    }
+
     /** Solves the whole network. With zero ticks it only refreshes the readings. */
     private void solve(ServerLevel level, int ticks) {
         double seconds = ticks / 20.0;
@@ -366,9 +405,11 @@ public class ElectricalBlockEntity extends BlockEntity {
         boolean bridgeToSingle = stepDown || ids.contains("ac_distribution_panel");
         // A DC distribution box carries every DC source at 120 V and gives each DC machine the voltage it needs.
         boolean regulated = ids.contains("dc_distribution_box");
+        // A voltage regulator does the same job for AC machines, but only within its range.
+        boolean acRegulated = ids.contains("voltage_regulator");
 
         List<Supply> supplies = new ArrayList<>();
-        List<NetworkSolver.Load> loads = new ArrayList<>();
+        List<Demand> loads = new ArrayList<>();
         List<ElectricalBlockEntity> stores = new ArrayList<>();
         List<EnergyStore.Store> storeStates = new ArrayList<>();
         Map<ElectricalBlockEntity, Double> supplyWatts = new HashMap<>();
@@ -420,7 +461,7 @@ public class ElectricalBlockEntity extends BlockEntity {
             }
             LoadSpec load = loadOf(id);
             if (load != null && !(PortableCharge.isStation(id) && node.storedWattSeconds >= PortableCharge.STATION_CAPACITY)) {
-                loads.add(new NetworkSolver.Load(id, load.kind, voltageOn(load.kind, load.voltage, regulated), load.watts, 60));
+                loads.add(new Demand(node, new NetworkSolver.Load(id, load.kind, voltageOn(load.kind, load.voltage, regulated), load.watts, 60)));
                 demandWatts.put(node, load.watts);
             }
         }
@@ -446,22 +487,38 @@ public class ElectricalBlockEntity extends BlockEntity {
         boolean dcSource = sources.stream().anyMatch(source -> source.kind() == CurrentKind.DC);
         boolean singlePhaseSupply = (threePhaseSource && bridgeToSingle) || (dcSource && (inverter || rotary));
         boolean dcSupply = dcSource || (singlePhaseSupply && (rectifier || rotary)) || (threePhaseSource && hvdc);
-        List<NetworkSolver.Load> served = new ArrayList<>();
+        List<Demand> served = new ArrayList<>();
         Set<String> blocked = new HashSet<>();
-        for (NetworkSolver.Load load : loads) {
-            if (phaseAllows(load.name(), dcSupply, singlePhaseSupply, threePhaseSource)) {
-                served.add(load);
+        for (Demand demand : loads) {
+            if (phaseAllows(demand.load().name(), dcSupply, singlePhaseSupply, threePhaseSource)) {
+                served.add(demand);
             } else {
-                blocked.add(load.name());
+                blocked.add(demand.load().name());
             }
         }
         demandWatts.keySet().removeIf(node -> blocked.contains(node.machineId()));
+        NetworkSolver.Transformers transformers = new NetworkSolver.Transformers(stepUp, bridgeToSingle);
+        int distance = Math.max(1, wires);
+        Set<ElectricalBlockEntity> shed = new HashSet<>();
+        if (ids.contains("grid_controller")) {
+            // Smallest first, so the biggest machines go off. The position keeps the choice steady between solves.
+            served.sort(Comparator.<Demand>comparingDouble(demand -> demand.load().ratedWatts())
+                    .thenComparingLong(demand -> demand.node().worldPosition.asLong()));
+            int kept = NetworkSolver.loadsToKeep(converted, served.stream().map(Demand::load).toList(), wire, distance, transformers, acRegulated);
+            // When nothing can run, the machines show the real reason instead.
+            if (kept > 0) {
+                served.subList(kept, served.size()).forEach(demand -> shed.add(demand.node()));
+                served = served.subList(0, kept);
+                demandWatts.keySet().removeAll(shed);
+            }
+        }
         NetworkSolver.Solution solution = NetworkSolver.solve(
                 converted,
-                served,
+                served.stream().map(Demand::load).toList(),
                 wire,
-                Math.max(1, wires),
-                new NetworkSolver.Transformers(stepUp, bridgeToSingle)
+                distance,
+                transformers,
+                acRegulated
         );
         Map<String, NetworkSolver.LoadResult> results = new HashMap<>();
         solution.loads().forEach(result -> results.putIfAbsent(result.name(), result));
@@ -479,7 +536,7 @@ public class ElectricalBlockEntity extends BlockEntity {
             }
             for (ElectricalBlockEntity node : nodes) {
                 if (PortableCharge.isStation(node.machineId())) {
-                    node.chargeStation(level, results.get(node.machineId()), seconds);
+                    node.chargeStation(level, shed.contains(node) ? null : results.get(node.machineId()), seconds);
                 }
             }
         }
@@ -490,6 +547,8 @@ public class ElectricalBlockEntity extends BlockEntity {
             String reading;
             if (result != null) {
                 reading = result.status().message() + String.format(" (%.0f V, %.0f W)", result.deliveredVoltage(), result.deliveredWatts());
+            } else if (shed.contains(node)) {
+                reading = "Switched off by the grid controller to save power";
             } else if (blocked.contains(id)) {
                 reading = sources.isEmpty() ? "No power" : "No power: this machine needs its own cable type";
             } else {
@@ -515,8 +574,20 @@ public class ElectricalBlockEntity extends BlockEntity {
             if ((stepUp || stepDown) && solution.kind() == CurrentKind.DC) {
                 reading = reading + " | transformers change AC only";
             }
+            if (id.equals("grid_controller")) {
+                reading = reading + " | " + shed.size() + " machines switched off";
+            }
+            if (id.equals("sensor")) {
+                double stored = stores.stream().mapToDouble(store -> store.storedWattSeconds).sum();
+                double capacity = storeStates.stream().mapToDouble(EnergyStore.Store::capacity).sum();
+                node.setSignal(level, Sensing.signal(stored, capacity, dcSupply));
+                reading = reading + " | redstone signal " + node.signal;
+            }
             if (!id.equals("nuclear_reactor") || !node.rodInserted) {
                 node.setStatus(reading);
+            }
+            if (ticks > 0 && id.equals("electric_bell") && node.isRunning()) {
+                node.ring(level);
             }
             if (isLamp(id)) {
                 Multiblocks.setLit(level, node.worldPosition, node.isRunning());
@@ -747,6 +818,7 @@ public class ElectricalBlockEntity extends BlockEntity {
         output.putString("status", status);
         output.putBoolean("cell_started", cellStarted);
         output.putBoolean("open", open);
+        output.putInt("signal", signal);
     }
 
     @Override
@@ -758,6 +830,7 @@ public class ElectricalBlockEntity extends BlockEntity {
         status = input.getString("status").orElse("Idle");
         cellStarted = input.getBooleanOr("cell_started", false);
         open = input.getBooleanOr("open", false);
+        signal = input.getIntOr("signal", 0);
     }
 
     @Override

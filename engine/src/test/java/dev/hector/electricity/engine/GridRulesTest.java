@@ -114,6 +114,65 @@ class GridRulesTest {
     }
 
     @Test
+    void regulatorHoldsAcMachinesWithinItsRange() {
+        NetworkSolver.Load motor = new NetworkSolver.Load("ac_induction_motor", CurrentKind.AC, 240, 400, 60);
+        assertEquals(LoadStatus.LOW_VOLTAGE, acRun(130, motor, false).status());
+        assertEquals(LoadStatus.RUNNING, acRun(130, motor, true).status());
+        assertEquals(240.0, acRun(130, motor, true).deliveredVoltage());
+        assertEquals(LoadStatus.OVERVOLTAGE, acRun(340, motor, false).status());
+        assertEquals(LoadStatus.RUNNING, acRun(340, motor, true).status());
+        assertEquals(LoadStatus.NO_POWER, acRun(100, motor, true).status());
+        assertEquals(LoadStatus.OVERVOLTAGE, acRun(1000, motor, true).status());
+    }
+
+    private static NetworkSolver.LoadResult acRun(double volts, NetworkSolver.Load load, boolean regulated) {
+        return NetworkSolver.solve(
+                List.of(new NetworkSolver.Source(CurrentKind.AC, volts, 2000, 60)), List.of(load),
+                WireMaterial.THREE_PHASE, 1, NetworkSolver.Transformers.NONE, regulated).loads().getFirst();
+    }
+
+    @Test
+    void regulatorLeavesDcAlone() {
+        NetworkSolver.Load lamp = new NetworkSolver.Load("arc_lamp", CurrentKind.DC, 12, 20, 60);
+        List<NetworkSolver.Source> low = List.of(new NetworkSolver.Source(CurrentKind.DC, 8, 40, 60));
+        assertEquals(LoadStatus.LOW_VOLTAGE, NetworkSolver.solve(
+                low, List.of(lamp), WireMaterial.RUBBER_COPPER, 1, NetworkSolver.Transformers.NONE, true).loads().getFirst().status());
+    }
+
+    @Test
+    void gridControllerKeepsWhatFits() {
+        NetworkSolver.Load motor = new NetworkSolver.Load("ac_induction_motor", CurrentKind.AC, 240, 400, 60);
+        List<NetworkSolver.Source> small = List.of(new NetworkSolver.Source(CurrentKind.AC, 240, 2000, 60));
+        int kept = keep(small, java.util.Collections.nCopies(11, motor));
+        assertTrue(kept > 0 && kept < 11, "kept " + kept);
+        assertEquals(LoadStatus.RUNNING, NetworkSolver.solve(small, java.util.Collections.nCopies(kept, motor), WireMaterial.THREE_PHASE, 1).loads().getFirst().status());
+        assertEquals(LoadStatus.SHORT_SUPPLY, NetworkSolver.solve(small, java.util.Collections.nCopies(kept + 1, motor), WireMaterial.THREE_PHASE, 1).loads().getFirst().status());
+        assertEquals(3, keep(small, java.util.Collections.nCopies(3, motor)));
+
+        // Three-phase cable carries 36 A, so plenty of power can still be too much current.
+        List<NetworkSolver.Source> large = List.of(new NetworkSolver.Source(CurrentKind.AC, 240, 50000, 60));
+        assertEquals(21, keep(large, java.util.Collections.nCopies(40, motor)));
+
+        List<NetworkSolver.Source> tiny = List.of(new NetworkSolver.Source(CurrentKind.AC, 240, 10, 60));
+        assertEquals(0, keep(tiny, List.of(motor)));
+    }
+
+    private static int keep(List<NetworkSolver.Source> sources, List<NetworkSolver.Load> loads) {
+        return NetworkSolver.loadsToKeep(sources, loads, WireMaterial.THREE_PHASE, 1, NetworkSolver.Transformers.NONE, false);
+    }
+
+    @Test
+    void sensorSignalFollowsCharge() {
+        assertEquals(0, Sensing.signal(0, 1000, true));
+        assertEquals(1, Sensing.signal(1, 1000, false));
+        assertEquals(8, Sensing.signal(500, 1000, false));
+        assertEquals(14, Sensing.signal(990, 1000, false));
+        assertEquals(15, Sensing.signal(1000, 1000, false));
+        assertEquals(15, Sensing.signal(0, 0, true));
+        assertEquals(0, Sensing.signal(0, 0, false));
+    }
+
+    @Test
     void everyFueledGeneratorHasAFuel() {
         for (GeneratorSpec generator : Catalogs.GENERATORS) {
             boolean burns = List.of("steam", "gas", "combustion").contains(generator.family())
