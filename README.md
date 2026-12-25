@@ -16,9 +16,9 @@ Download the jar for your loader from the [Releases](https://github.com/TES0N/el
 
 | Loader | File |
 | --- | --- |
-| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.4.0.jar` (also needs Fabric API) |
-| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.4.0.jar` |
-| Forge | `electricity_through_the_ages-forge-26.4.1-0.4.0.jar` |
+| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.5.0.jar` (also needs Fabric API) |
+| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.5.0.jar` |
+| Forge | `electricity_through_the_ages-forge-26.4.1-0.5.0.jar` |
 
 Quilt is not supported on Minecraft 26.4.1 right now.
 
@@ -46,7 +46,7 @@ All blocks and items appear in the **Electricity Through the Ages** Creative tab
 
 ## Cables
 
-Version 0.4.0 uses three cables that never join each other:
+The mod uses three cables that never join each other:
 
 | Cable | Use |
 | --- | --- |

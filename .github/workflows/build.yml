@@ -21,3 +21,39 @@ jobs:
         with:
           name: mod-jars
           path: '*/build/libs/*.jar'
+
+  server-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [fabric, neoforge, forge]
+    env:
+      LOADER: ${{ matrix.loader }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/download-artifact@v4
+        with:
+          name: mod-jars
+          path: jars
+      - name: Get the released 0.4.0 jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v0.4.0 --pattern "*-$LOADER-*.jar" --dir old
+      - name: Test on a dedicated server
+        run: |
+          python3 tools/server_test.py "$LOADER" jars/"$LOADER"/build/libs/electricity_through_the_ages-"$LOADER"-*.jar \
+            --old old/*.jar --work server-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: server-test-${{ matrix.loader }}
+          path: |
+            server-test/*.log
+            server-test/*-report.txt
