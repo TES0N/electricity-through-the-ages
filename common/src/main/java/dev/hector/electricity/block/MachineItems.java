@@ -71,14 +71,9 @@ public final class MachineItems implements WorldlyContainer {
         }
         if (machineId.equals("electric_furnace")) {
             // The game's smelting recipes, so items from datapacks and other mods smelt here too.
-            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                return dev.hector.electricity.craft.FurnaceRecipes.result(serverLevel, stack);
-            }
-            for (Map.Entry<String, String> entry : Smelting.RESULTS.entrySet()) {
-                if (StationCrafting.matches(stack, Ingredient.item(entry.getKey(), 1))) {
-                    return StationCrafting.stackOf(entry.getValue(), 1);
-                }
-            }
+            return level instanceof net.minecraft.server.level.ServerLevel serverLevel
+                    ? dev.hector.electricity.craft.FurnaceRecipes.result(serverLevel, stack)
+                    : ItemStack.EMPTY;
         }
         return ItemStack.EMPTY;
     }
