@@ -41,8 +41,13 @@ def properties():
     return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
 
 
+def fetch(url):
+    # The Forge download site refuses Python's default client name.
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mod-server-test"}), timeout=120)
+
+
 def download(url, target):
-    with urllib.request.urlopen(url, timeout=120) as response, open(target, "wb") as out:
+    with fetch(url) as response, open(target, "wb") as out:
         shutil.copyfileobj(response, out)
 
 
@@ -55,7 +60,7 @@ def install(loader, home):
     (home / "server.properties").write_text(
         "online-mode=false\nlevel-seed=1800\npause-when-empty-seconds=0\nview-distance=4\nmax-tick-time=-1\n")
     if loader == "fabric":
-        with urllib.request.urlopen("https://meta.fabricmc.net/v2/versions/installer", timeout=60) as response:
+        with fetch("https://meta.fabricmc.net/v2/versions/installer") as response:
             installer = next(entry["version"] for entry in json.load(response) if entry["stable"])
         download(f"https://meta.fabricmc.net/v2/versions/loader/{game}/{p['fabric_loader_version']}/{installer}/server/jar",
                  home / "server.jar")

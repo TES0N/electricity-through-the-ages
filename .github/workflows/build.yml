@@ -24,6 +24,8 @@ jobs:
 
   server-test:
     needs: build
+    # A branch with a pull request would otherwise run this twice for each push.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
