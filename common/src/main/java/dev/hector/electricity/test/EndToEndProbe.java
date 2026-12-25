@@ -62,13 +62,18 @@ public final class EndToEndProbe {
             return;
         }
         ticks++;
-        if (ticks < 20) {
+        if (ticks == 20) {
+            HopperProbe.build(server);
+        }
+        // Hoppers need real ticks to move items.
+        if (ticks < 20 + HopperProbe.TICKS) {
             return;
         }
         started = false;
         List<String> lines = new ArrayList<>();
         boolean ok = true;
         try {
+            ok &= HopperProbe.check(server, lines);
             ok &= checkOldWorld(lines);
             ok &= checkHandbook(lines);
             ok &= checkProgression(lines);

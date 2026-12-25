@@ -49,6 +49,12 @@ public final class ElectricityThroughTheAgesNeoForge {
                 return ModMenus.MENUS.get(name);
             });
         }
+        for (String name : ModMenus.machines()) {
+            menus.register(name, () -> {
+                ModMenus.create();
+                return ModMenus.MACHINES.get(name);
+            });
+        }
         var electrical = blockEntities.register("electrical", () -> {
             ModContent.create();
             return new BlockEntityType<>(ElectricalBlockEntity::new, ModContent.electricalBlocks());

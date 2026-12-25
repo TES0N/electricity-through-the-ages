@@ -83,6 +83,7 @@ public final class Handbook {
                 "Right-click a powered ore crusher with ore. It crushes one at a time.",
                 "Put a running motor against the crusher to crush more at once: 8 with a DC motor, 16 with a universal motor, 32 with an AC induction motor.",
                 "Right-click a powered electric furnace with ore, metal, sand, stone, or raw food. It smelts up to " + Smelting.BATCH + " at a time.",
+                "Hoppers can feed the crusher and the furnace from any side. A hopper underneath takes the result out. Right-click with an empty hand to see the slots.",
                 "Arc lamps and street lights shine while they have power.",
                 "A DC distribution box anywhere on a DC network holds it at 120 V and gives each DC machine the voltage it needs. Use one to run machines from 24 V and 48 V batteries.",
                 "Machines share the power. If each one gets less than half of what it needs, they all stop with Not enough power."

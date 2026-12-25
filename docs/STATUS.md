@@ -7,6 +7,7 @@ Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass ther
 - Each network is solved once per cycle instead of being searched by every block. The limit is 1,024 blocks, up from 256.
 - Machines share power. If each gets less than half of what it needs, they stop with "Not enough power".
 - New behavior: electric furnace, motors, lamps, distribution box, charging station, wireless pad, portable battery, switch, fuses, breaker, surge protector, and separate fuels.
+- Generators that burn fuel have a fuel slot. The ore crusher and electric furnace have an input and an output slot. Hoppers fill and empty them, and breaking the machine drops what is inside. The pipes of other mods are not tested.
 - Not done: the voltage regulator, grid controller, sensor, and electric bell still have no effect. A battery or cell loses its state of charge when it is broken and placed again.
 - The electric furnace has a fixed list, so it does not smelt items from other mods.
 

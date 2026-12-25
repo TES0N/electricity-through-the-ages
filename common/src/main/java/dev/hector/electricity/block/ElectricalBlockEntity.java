@@ -8,9 +8,9 @@ import dev.hector.electricity.engine.BatterySpec;
 import dev.hector.electricity.engine.Catalogs;
 import dev.hector.electricity.engine.CurrentKind;
 import dev.hector.electricity.engine.EnergyStore;
-import dev.hector.electricity.engine.FuelTable;
 import dev.hector.electricity.engine.GeneratorSpec;
 import dev.hector.electricity.engine.Ingredient;
+import dev.hector.electricity.engine.MachineWork;
 import dev.hector.electricity.engine.NetworkSolver;
 import dev.hector.electricity.engine.PortableCharge;
 import dev.hector.electricity.engine.Protection;
@@ -25,6 +25,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -35,6 +36,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -64,9 +66,11 @@ public class ElectricalBlockEntity extends BlockEntity {
     private boolean open;
     private long lastSolved = -1;
     private long nextWork;
+    private final @Nullable MachineItems items;
 
     public ElectricalBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.ELECTRICAL_ENTITY, pos, state);
+        items = MachineItems.of(this);
     }
 
     public String machineId() {
@@ -86,13 +90,55 @@ public class ElectricalBlockEntity extends BlockEntity {
     }
 
     public boolean acceptFuel(ItemStack stack) {
-        for (FuelTable.Fuel fuel : FuelTable.fuelsFor(machineId())) {
-            if (StationCrafting.matches(stack, fuel.item())) {
-                addFuel(fuel.ticks());
-                return true;
-            }
+        int burn = MachineItems.burnTicks(machineId(), stack);
+        if (burn > 0) {
+            addFuel(burn);
         }
-        return false;
+        return burn > 0;
+    }
+
+    /** The item slots, or null when this block has none. */
+    public @Nullable MachineItems items() {
+        return items;
+    }
+
+    /** Lights the next item from the fuel slot once the last one has burned out. */
+    private void refuel(ServerLevel level) {
+        if (items == null || fuelTicks > 0) {
+            return;
+        }
+        String id = machineId();
+        ItemStack fuel = items.getItem(MachineItems.INPUT);
+        int burn = MachineItems.burnTicks(id, fuel);
+        if (burn <= 0
+                || Multiblocks.isController(id) && !Multiblocks.isFormed(level, worldPosition, id)
+                || id.equals("steam_turbine") && reactorHeatNearby(level, worldPosition)) {
+            return;
+        }
+        fuel.shrink(1);
+        addFuel(burn);
+    }
+
+    /** Turns a batch from the input slot into the output slot, while the machine has power. */
+    private void work(ServerLevel level) {
+        if (items == null || !isRunning() || level.getGameTime() < nextWork) {
+            return;
+        }
+        ItemStack input = items.getItem(MachineItems.INPUT);
+        ItemStack made = MachineItems.product(level, machineId(), input);
+        if (made.isEmpty()) {
+            return;
+        }
+        int each = made.getCount();
+        int batch = machineId().equals("ore_crusher") ? crusherBatch(level) : Smelting.BATCH;
+        int amount = MachineWork.amount(input.getCount(), batch, items.room(made), each);
+        if (amount <= 0) {
+            return;
+        }
+        made.setCount(items.getItem(MachineItems.OUTPUT).getCount() + amount * each);
+        input.shrink(amount);
+        items.setItem(MachineItems.OUTPUT, made);
+        nextWork = level.getGameTime() + MachineWork.TICKS;
     }
 
     public void insertRod() {
@@ -300,6 +346,7 @@ public class ElectricalBlockEntity extends BlockEntity {
         if (entity.lastSolved != serverLevel.getGameTime()) {
             entity.solve(serverLevel, SOLVE_TICKS);
         }
+        entity.work(serverLevel);
     }
 
     /** Every block that shares power with this one, in walking order, with the links between them. */
@@ -387,6 +434,9 @@ public class ElectricalBlockEntity extends BlockEntity {
             }
             GeneratorSpec generator = Catalogs.findGenerator(id);
             if (generator != null) {
+                if (ticks > 0) {
+                    node.refuel(level);
+                }
                 double output = node.currentOutput(level, node.worldPosition);
                 node.setRunning(level, node.worldPosition, output > 0);
                 if (output > 0) {
@@ -747,6 +797,9 @@ public class ElectricalBlockEntity extends BlockEntity {
         output.putString("status", status);
         output.putBoolean("cell_started", cellStarted);
         output.putBoolean("open", open);
+        if (items != null) {
+            items.save(output);
+        }
     }
 
     @Override
@@ -758,6 +811,18 @@ public class ElectricalBlockEntity extends BlockEntity {
         status = input.getString("status").orElse("Idle");
         cellStarted = input.getBooleanOr("cell_started", false);
         open = input.getBooleanOr("open", false);
+        if (items != null) {
+            items.load(input);
+        }
+    }
+
+    /** Drops what is in the slots when the block is broken. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (items != null && level != null) {
+            Containers.dropContents(level, pos, items);
+        }
     }
 
     @Override

@@ -38,6 +38,7 @@ All blocks and items appear in the **Electricity Through the Ages** Creative tab
 
 - **Ore Crusher:** right-click with ore. A running motor against it crushes up to 32 at once.
 - **Electric Furnace:** right-click with ore, metal, sand, stone, or raw food to smelt up to 8 at a time.
+- **Hoppers:** a hopper can feed fuel to a generator, or items to the crusher and electric furnace, from any side. A hopper underneath the crusher or furnace takes the result out. Right-click with an empty hand to see the slots.
 - **Lamps:** arc lamps and street lights shine while powered.
 - **DC distribution box:** holds a DC network at 120 V, so batteries can run any DC machine.
 - **Protection:** knife switches, fuses, circuit breakers, and surge protectors cut off their own branch.

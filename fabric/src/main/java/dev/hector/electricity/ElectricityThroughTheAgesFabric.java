@@ -40,6 +40,7 @@ public final class ElectricityThroughTheAgesFabric implements ModInitializer {
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ModContent.id("main"), tab);
         ModMenus.create();
         ModMenus.MENUS.forEach((name, menu) -> Registry.register(BuiltInRegistries.MENU, ModContent.id(name), menu));
+        ModMenus.MACHINES.forEach((name, menu) -> Registry.register(BuiltInRegistries.MENU, ModContent.id(name), menu));
         PayloadTypeRegistry.clientboundPlay().register(ElectricityLevelPayload.TYPE, ElectricityLevelPayload.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> LevelSync.send(handler.player));
         ServerLifecycleEvents.SERVER_STARTED.register(EndToEndProbe::onStarted);
