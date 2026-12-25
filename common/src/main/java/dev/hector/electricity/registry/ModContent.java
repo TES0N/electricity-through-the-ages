@@ -124,6 +124,8 @@ public final class ModContent {
                         itemProperties,
                         dev.hector.electricity.cable.CablePorts.kindOfCable(blockId)
                 ));
+            } else if (Catalogs.findBattery(blockId) != null || dev.hector.electricity.engine.PortableCharge.isStation(blockId)) {
+                ITEMS.put(blockId, new dev.hector.electricity.item.StorageItem(BLOCKS.get(blockId), itemProperties));
             } else {
                 ITEMS.put(blockId, new BlockItem(BLOCKS.get(blockId), itemProperties));
             }

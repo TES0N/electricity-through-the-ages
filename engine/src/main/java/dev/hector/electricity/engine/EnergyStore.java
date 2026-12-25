@@ -16,6 +16,22 @@ public final class EnergyStore {
     }
 
     /**
+     * Whether anything takes a generator's power now: a working load, or a battery with room.
+     *
+     * @param charges whether this generator's power can reach a battery as DC
+     */
+    public static boolean takesPower(List<Store> stores, boolean charges, double usedWatts) {
+        // Less than one watt-second of room is rounding, not demand.
+        return usedWatts > 0.0
+                || charges && stores.stream().anyMatch(store -> store.rechargeable() && store.capacity() - store.stored() >= 1.0);
+    }
+
+    /** A new battery is empty and a new single-use cell is full. Anything else has to be remembered. */
+    public static boolean differsFromNew(double stored, double capacity, boolean rechargeable) {
+        return rechargeable ? stored > 0.0 : stored < capacity;
+    }
+
+    /**
      * New stored energy for each store after some seconds. Only generators can charge a battery.
      * When generators fall short, batteries empty before single-use cells.
      *

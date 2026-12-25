@@ -3,11 +3,13 @@
 Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass there. These changes have **not** been played or run on a server yet. The machine code was run only against small stand-ins for the Minecraft classes. The server probe has a new "working machines" check.
 
 - Batteries no longer charge themselves, and single-use cells run down.
+- Batteries, cells, charging stations, and wireless pads keep their charge when they are broken.
+- Generators save their fuel while no machine or battery takes their power.
 - Points from running machines return every hour. Placing the same kind of block again earns nothing. Both are saved with the world.
-- Each network is solved once per cycle instead of being searched by every block. The limit is 1,024 blocks, up from 256.
+- Each network is solved once per cycle instead of being searched by every block. Up to 16,384 blocks are solved together, up from 256. A larger network is solved in pieces, and no block is processed twice.
 - Machines share power. If each gets less than half of what it needs, they stop with "Not enough power".
 - New behavior: electric furnace, motors, lamps, distribution box, charging station, wireless pad, portable battery, switch, fuses, breaker, surge protector, and separate fuels.
-- Not done: the voltage regulator, grid controller, sensor, and electric bell still have no effect. A battery or cell loses its state of charge when it is broken and placed again.
+- Not done: the voltage regulator, grid controller, sensor, and electric bell still have no effect.
 - The electric furnace has a fixed list, so it does not smelt items from other mods.
 
 # Version 0.4.0 status
