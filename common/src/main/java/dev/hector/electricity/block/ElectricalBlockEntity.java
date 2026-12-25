@@ -334,7 +334,7 @@ public class ElectricalBlockEntity extends BlockEntity {
     private void ring(ServerLevel level) {
         if (lastRing < 0 || level.getGameTime() - lastRing >= RING_TICKS) {
             lastRing = level.getGameTime();
-            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.2f);
+            level.playSound(null, worldPosition, dev.hector.electricity.registry.ModSounds.ELECTRIC_BELL, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
         }
     }
 
@@ -745,6 +745,9 @@ public class ElectricalBlockEntity extends BlockEntity {
         }
         for (ElectricalBlockEntity node : tripped) {
             node.setOpen(true);
+            level.playSound(null, node.worldPosition,
+                    Protection.isFuse(node.machineId()) ? dev.hector.electricity.registry.ModSounds.SPARK : dev.hector.electricity.registry.ModSounds.BREAKER_TRIP,
+                    net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
             if (level.getNearestPlayer(node.worldPosition.getX(), node.worldPosition.getY(), node.worldPosition.getZ(), 16, false) instanceof ServerPlayer player) {
                 tell(player, node.statusLine());
             }

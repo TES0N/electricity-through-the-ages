@@ -1,0 +1,83 @@
+{
+  "machine.generator_hum": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.generator_hum",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:generator_hum",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.dynamo_whir": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.dynamo_whir",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:dynamo_whir",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.steam_engine": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.steam_engine",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:steam_engine",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.engine_running": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.engine_running",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:engine_running",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.turbine_whine": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.turbine_whine",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:turbine_whine",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.spark": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.spark",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:spark",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.hand_crank": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.hand_crank",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:hand_crank",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.electric_bell": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.electric_bell",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:electric_bell",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.breaker_trip": {
+    "subtitle": "subtitles.electricity_through_the_ages.machine.breaker_trip",
+    "sounds": [
+      {
+        "name": "electricity_through_the_ages:breaker_trip",
+        "attenuation_distance": 12
+      }
+    ]
+  }
+}

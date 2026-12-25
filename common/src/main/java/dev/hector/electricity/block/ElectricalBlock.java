@@ -151,7 +151,7 @@ public class ElectricalBlock extends Block implements EntityBlock, WorldlyContai
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (litMachine && state.getValue(LIT)) {
-            GeneratorEffects.animate(level, pos, machineId, random);
+            GeneratorEffects.animate(level, pos, machineId, random, true);
         }
     }
 
@@ -169,6 +169,7 @@ public class ElectricalBlock extends Block implements EntityBlock, WorldlyContai
         if (blockEntity instanceof ElectricalBlockEntity electrical) {
             if (machineId.equals("hand_crank_generator")) {
                 electrical.addFuel(80);
+                level.playSound(null, pos, dev.hector.electricity.registry.ModSounds.HAND_CRANK, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.0f);
             }
             if (Protection.canOpen(machineId) && (electrical.isOpen() ? !Protection.isFuse(machineId) : machineId.equals("knife_switch"))) {
                 electrical.setOpen(!electrical.isOpen());

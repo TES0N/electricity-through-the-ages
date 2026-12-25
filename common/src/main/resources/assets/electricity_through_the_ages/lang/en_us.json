@@ -196,5 +196,14 @@
   "block.electricity_through_the_ages.ac_single_phase_cable": "AC Single-Phase Cable",
   "item.electricity_through_the_ages.ac_single_phase_cable": "AC Single-Phase Cable",
   "block.electricity_through_the_ages.ac_three_phase_cable": "AC Three-Phase Cable",
-  "item.electricity_through_the_ages.ac_three_phase_cable": "AC Three-Phase Cable"
+  "item.electricity_through_the_ages.ac_three_phase_cable": "AC Three-Phase Cable",
+  "subtitles.electricity_through_the_ages.machine.generator_hum": "Generator hums",
+  "subtitles.electricity_through_the_ages.machine.dynamo_whir": "Dynamo whirs",
+  "subtitles.electricity_through_the_ages.machine.steam_engine": "Steam engine chuffs",
+  "subtitles.electricity_through_the_ages.machine.engine_running": "Engine runs",
+  "subtitles.electricity_through_the_ages.machine.turbine_whine": "Turbine whines",
+  "subtitles.electricity_through_the_ages.machine.spark": "Electric spark",
+  "subtitles.electricity_through_the_ages.machine.hand_crank": "Crank turns",
+  "subtitles.electricity_through_the_ages.machine.electric_bell": "Electric bell rings",
+  "subtitles.electricity_through_the_ages.machine.breaker_trip": "Breaker trips"
 }
