@@ -37,8 +37,12 @@ All blocks and items appear in the **Electricity Through the Ages** Creative tab
 ## Using your power
 
 - **Ore Crusher:** right-click with ore. A running motor against it crushes up to 32 at once.
-- **Electric Furnace:** right-click with ore, metal, sand, stone, or raw food to smelt up to 8 at a time.
+- **Electric Furnace:** right-click with anything a normal furnace can smelt, including items from other mods, to smelt up to 8 at a time.
 - **Lamps:** arc lamps and street lights shine while powered.
+- **Electric bell:** rings while it has power.
+- **Voltage regulator:** holds AC machines at their rated voltage at the end of a long line.
+- **Grid controller:** when power runs short, switches off the biggest machines so the others keep running.
+- **Sensor:** gives a redstone signal for the charge of the batteries on its DC network.
 - **DC distribution box:** holds a DC network at 120 V, so batteries can run any DC machine.
 - **Protection:** knife switches, fuses, circuit breakers, and surge protectors cut off their own branch.
 - **Portable Battery:** refill it at a charging station or wireless pad, then empty it into any battery.

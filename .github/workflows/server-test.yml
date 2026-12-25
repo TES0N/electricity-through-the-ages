@@ -2,8 +2,8 @@ name: Server test
 
 # Starts a real Minecraft server with the mod and runs the checks in EndToEndProbe.
 on:
-  push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

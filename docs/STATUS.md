@@ -7,8 +7,10 @@ Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass ther
 - Each network is solved once per cycle instead of being searched by every block. The limit is 1,024 blocks, up from 256.
 - Machines share power. If each gets less than half of what it needs, they stop with "Not enough power".
 - New behavior: electric furnace, motors, lamps, distribution box, charging station, wireless pad, portable battery, switch, fuses, breaker, surge protector, and separate fuels.
-- Not done: the voltage regulator, grid controller, sensor, and electric bell still have no effect. A battery or cell loses its state of charge when it is broken and placed again.
-- The electric furnace has a fixed list, so it does not smelt items from other mods.
+- The electric bell, voltage regulator, grid controller, and sensor now have an effect. The original design never said what they do, so these effects are guesses based on their names, recipes, and cable types. Section 12 of the design lists them.
+- The charging station is a machine again. It was built as a crafting station by mistake, so it stored nothing.
+- Not done: a battery or cell loses its state of charge when it is broken and placed again.
+- The electric furnace uses the game's smelting recipes instead of a fixed list, so it smelts items from other mods.
 
 # Version 0.4.0 status
 
