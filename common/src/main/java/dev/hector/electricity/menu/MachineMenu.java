@@ -59,7 +59,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
     private static final class MachineSlot extends Slot {
         private MachineSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, index == MachineItems.INPUT ? Slot.Section.INPUT : Slot.Section.CONTAINER);
         }
 
         @Override

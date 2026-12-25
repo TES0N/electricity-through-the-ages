@@ -1,9 +1,9 @@
-name: Server probe
+name: Loader servers
 
 # Starts a real server on each loader and runs the in-game checks in EndToEndProbe.
 on:
-  push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
