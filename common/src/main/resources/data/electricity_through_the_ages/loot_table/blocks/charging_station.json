@@ -8,7 +8,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "electricity_through_the_ages:charging_station"
+          "name": "electricity_through_the_ages:charging_station",
+          "modifier": [
+            {
+              "type": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:custom_data"
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1

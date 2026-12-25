@@ -21,13 +21,18 @@ import dev.hector.electricity.progress.ElectricProgress;
 import dev.hector.electricity.registry.ModContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -51,8 +56,10 @@ import java.util.Set;
 public class ElectricalBlockEntity extends BlockEntity {
     /** A network is solved once in this many ticks. */
     private static final int SOLVE_TICKS = 10;
-    /** Blocks in one network. Longer lines are solved in pieces. */
-    private static final int MAX_NETWORK = 1024;
+    /** Blocks solved together. A larger network is solved in pieces that share no block. */
+    private static final int MAX_NETWORK = 16_384;
+    /** Where a dropped battery or cell keeps its charge, inside the item's custom data. */
+    private static final String CHARGE_KEY = "electricity_charge";
     /** What a DC distribution box holds its network at. */
     private static final double REGULATED_VOLTS = 120.0;
 
@@ -65,6 +72,7 @@ public class ElectricalBlockEntity extends BlockEntity {
     /** A switch, fuse, or breaker that is open, so no power passes. */
     private boolean open;
     private long lastSolved = -1;
+    private long lastBurned = -1;
     private long nextWork;
     private final @Nullable MachineItems items;
 
@@ -349,8 +357,11 @@ public class ElectricalBlockEntity extends BlockEntity {
         entity.work(serverLevel);
     }
 
-    /** Every block that shares power with this one, in walking order, with the links between them. */
-    private Map<BlockPos, List<BlockPos>> connected(ServerLevel level) {
+    /**
+     * Every block that shares power with this one, in walking order, with the links between them.
+     * The first solve of a tick leaves out blocks that another piece of the same network already solved.
+     */
+    private Map<BlockPos, List<BlockPos>> connected(ServerLevel level, boolean skipSolved) {
         Map<BlockPos, List<BlockPos>> links = new LinkedHashMap<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         Set<BlockPos> seen = new HashSet<>();
@@ -368,6 +379,7 @@ public class ElectricalBlockEntity extends BlockEntity {
                 if (!level.isLoaded(next)
                         || !(level.getBlockEntity(next) instanceof ElectricalBlockEntity neighbor)
                         || neighbor.open
+                        || (skipSolved && neighbor.lastSolved == level.getGameTime())
                         || !CablePorts.linked(level.getBlockState(current), direction, level.getBlockState(next))) {
                     continue;
                 }
@@ -387,7 +399,7 @@ public class ElectricalBlockEntity extends BlockEntity {
     /** Solves the whole network. With zero ticks it only refreshes the readings. */
     private void solve(ServerLevel level, int ticks) {
         double seconds = ticks / 20.0;
-        Map<BlockPos, List<BlockPos>> links = connected(level);
+        Map<BlockPos, List<BlockPos>> links = connected(level, ticks > 0 && lastSolved != level.getGameTime());
         List<ElectricalBlockEntity> nodes = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (BlockPos pos : links.keySet()) {
@@ -425,6 +437,8 @@ public class ElectricalBlockEntity extends BlockEntity {
         double dcWatts = 0;
         double acWatts = 0;
         boolean running = false;
+        // Each generator that uses fuel, with the block that holds the fuel.
+        Map<ElectricalBlockEntity, ElectricalBlockEntity> fueled = new LinkedHashMap<>();
 
         for (ElectricalBlockEntity node : nodes) {
             String id = node.machineId();
@@ -447,10 +461,11 @@ public class ElectricalBlockEntity extends BlockEntity {
                     } else {
                         dcWatts += output;
                     }
-                    running = true;
-                    if (ticks > 0 && node.fuelTicks > 0) {
-                        node.fuelTicks = Math.max(0, node.fuelTicks - ticks);
-                        node.sync();
+                    ElectricalBlockEntity burner = node.fuelTicks > 0 ? node : id.equals("alternator") ? node.driver(level) : null;
+                    if (burner != null && burner.fuelTicks > 0) {
+                        fueled.put(node, burner);
+                    } else {
+                        running = true;
                     }
                 }
             }
@@ -516,10 +531,26 @@ public class ElectricalBlockEntity extends BlockEntity {
         Map<String, NetworkSolver.LoadResult> results = new HashMap<>();
         solution.loads().forEach(result -> results.putIfAbsent(result.name(), result));
 
+        double delivered = solution.loads().stream().mapToDouble(NetworkSolver.LoadResult::deliveredWatts).sum();
+        double used = delivered <= 0 ? 0 : delivered + solution.lossWatts();
+        boolean acCharges = dcSupply && (rectifier || rotary || hvdc);
+        Set<ElectricalBlockEntity> saving = new HashSet<>();
+        for (Map.Entry<ElectricalBlockEntity, ElectricalBlockEntity> entry : fueled.entrySet()) {
+            ElectricalBlockEntity node = entry.getKey();
+            boolean charges = acCharges || Catalogs.findGenerator(node.machineId()).kind() == CurrentKind.DC;
+            // Nothing can hold a crank still, so it winds down either way.
+            if (!node.machineId().equals("hand_crank_generator") && !EnergyStore.takesPower(storeStates, charges, used)) {
+                saving.add(node);
+                continue;
+            }
+            running = true;
+            if (ticks > 0) {
+                entry.getValue().burnFuel(level, ticks);
+            }
+        }
+
         if (ticks > 0) {
-            double delivered = solution.loads().stream().mapToDouble(NetworkSolver.LoadResult::deliveredWatts).sum();
-            double used = delivered <= 0 ? 0 : delivered + solution.lossWatts();
-            double chargeWatts = dcWatts + (dcSupply && (rectifier || rotary || hvdc) ? acWatts * toDcKept : 0);
+            double chargeWatts = dcWatts + (acCharges ? acWatts * toDcKept : 0);
             double[] settled = EnergyStore.settle(storeStates, dcWatts + acWatts, chargeWatts, used, seconds);
             for (int i = 0; i < settled.length; i++) {
                 if (stores.get(i).storedWattSeconds != settled[i]) {
@@ -561,6 +592,9 @@ public class ElectricalBlockEntity extends BlockEntity {
             }
             if (PortableCharge.isStation(id)) {
                 reading = reading + String.format(" | %.0f of %.0f Wh ready", node.storedWattSeconds / 3600.0, PortableCharge.STATION_CAPACITY / 3600.0);
+            }
+            if (saving.contains(node)) {
+                reading = reading + " | nothing needs power, saving fuel";
             }
             if ((stepUp || stepDown) && solution.kind() == CurrentKind.DC) {
                 reading = reading + " | transformers change AC only";
@@ -687,7 +721,7 @@ public class ElectricalBlockEntity extends BlockEntity {
             return fuelTicks > 0 ? generator.watts() : 0;
         }
         if (id.equals("alternator")) {
-            return fuelTicks > 0 || drivenByNeighbor(level, pos) ? generator.watts() : 0;
+            return fuelTicks > 0 || driver(level) != null ? generator.watts() : 0;
         }
         if (id.equals("steam_turbine") && reactorHeatNearby(level, pos)) {
             return generator.watts();
@@ -709,16 +743,31 @@ public class ElectricalBlockEntity extends BlockEntity {
         }
     }
 
-    private boolean drivenByNeighbor(ServerLevel level, BlockPos pos) {
+    /** Uses fuel at most once in a tick, also when a generator powers its own network and turns an alternator. */
+    private void burnFuel(ServerLevel level, int ticks) {
+        if (lastBurned == level.getGameTime()) {
+            return;
+        }
+        lastBurned = level.getGameTime();
+        fuelTicks = Math.max(0, fuelTicks - ticks);
+        sync();
+    }
+
+    /** The running machine that turns this alternator, or null. One that needs no fuel comes first. */
+    private ElectricalBlockEntity driver(ServerLevel level) {
+        ElectricalBlockEntity found = null;
         for (Direction direction : Direction.values()) {
-            if (level.getBlockEntity(pos.relative(direction)) instanceof ElectricalBlockEntity neighbor) {
+            if (level.getBlockEntity(worldPosition.relative(direction)) instanceof ElectricalBlockEntity neighbor) {
                 String other = neighbor.machineId();
                 if ((other.contains("steam") || other.contains("water") || other.contains("wind")) && neighbor.currentOutput(level, neighbor.worldPosition) > 0) {
-                    return true;
+                    if (neighbor.fuelTicks <= 0) {
+                        return neighbor;
+                    }
+                    found = found == null ? neighbor : found;
                 }
             }
         }
-        return false;
+        return found;
     }
 
     private boolean reactorHeatNearby(ServerLevel level, BlockPos pos) {
@@ -786,6 +835,38 @@ public class ElectricalBlockEntity extends BlockEntity {
             case "wireless_charging_pad" -> new LoadSpec(CurrentKind.DC, 120, 250);
             default -> null;
         };
+    }
+
+    /** The charge that differs from a newly made block goes onto the dropped item. The loot table copies it. */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        BatterySpec battery = Catalogs.findBattery(machineId());
+        boolean keeps = battery == null
+                ? PortableCharge.isStation(machineId()) && storedWattSeconds > 0
+                : EnergyStore.differsFromNew(storedWattSeconds, battery.capacityWattHours() * 3600.0, battery.rechargeable())
+                        && (battery.rechargeable() || cellStarted);
+        if (keeps) {
+            CompoundTag tag = new CompoundTag();
+            tag.putDouble(CHARGE_KEY, storedWattSeconds);
+            components.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        }
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        double carried = carriedWattSeconds(components);
+        if (carried >= 0) {
+            storedWattSeconds = carried;
+            cellStarted = true;
+        }
+    }
+
+    /** The charge kept on a dropped battery, cell, or station, or -1 when it is like a new one. */
+    public static double carriedWattSeconds(DataComponentGetter components) {
+        CustomData data = components.get(DataComponents.CUSTOM_DATA);
+        return data == null ? -1 : data.copyTag().getDoubleOr(CHARGE_KEY, -1);
     }
 
     @Override

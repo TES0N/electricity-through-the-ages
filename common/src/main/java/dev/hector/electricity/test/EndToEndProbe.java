@@ -69,6 +69,10 @@ public final class EndToEndProbe {
         if (ticks < 20 + HopperProbe.TICKS) {
             return;
         }
+        // The energy checks run one network cycle, which starts on every tenth game tick.
+        if (server.overworld().getGameTime() % 10 != 0) {
+            return;
+        }
         started = false;
         List<String> lines = new ArrayList<>();
         boolean ok = true;
@@ -84,6 +88,7 @@ public final class EndToEndProbe {
             ok &= playCables(lines);
             ok &= playNuclearMachines(lines);
             ok &= playMultiblocks(lines);
+            ok &= EnergyProbe.check(server, lines);
             ok &= checkSurvivalLoop(lines);
         } catch (Throwable error) {
             ok = false;
@@ -353,7 +358,7 @@ public final class EndToEndProbe {
         }
     }
 
-    private static ServerPlayer mockPlayer(ServerLevel level) {
+    static ServerPlayer mockPlayer(ServerLevel level) {
         var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
                 new GameProfile(UUID.randomUUID(), "EtaTester"),
                 false
@@ -691,7 +696,7 @@ public final class EndToEndProbe {
         }
     }
 
-    private static void place(ServerLevel level, BlockPos pos, String id) {
+    static void place(ServerLevel level, BlockPos pos, String id) {
         level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         Block block = ModContent.BLOCKS.get(id);
         level.setBlock(pos, block.defaultBlockState(), 3, 0);
@@ -869,7 +874,7 @@ public final class EndToEndProbe {
         return ok;
     }
 
-    private static ItemStack enchantedPick(boolean silk) {
+    static ItemStack enchantedPick(boolean silk) {
         ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
         var enchantments = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         pick.enchant(enchantments.getOrThrow(silk

@@ -111,7 +111,7 @@ public class ElectricalBlock extends Block implements EntityBlock, WorldlyContai
         }
         if (!ElectricProgress.canUse(player, tier)) {
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3, 0);
-            player.getInventory().placeItemBackInInventory(new ItemStack(this), net.minecraft.util.Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(stack.copyWithCount(1), net.minecraft.util.Prediction.SERVER_ONLY);
             player.sendSystemMessage(Component.literal("Requires Electricity level " + tier.requiredLevel()));
             return;
         }

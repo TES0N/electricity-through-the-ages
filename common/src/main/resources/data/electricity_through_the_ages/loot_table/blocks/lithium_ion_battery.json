@@ -8,7 +8,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "electricity_through_the_ages:lithium_ion_battery"
+          "name": "electricity_through_the_ages:lithium_ion_battery",
+          "modifier": [
+            {
+              "type": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:custom_data"
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1

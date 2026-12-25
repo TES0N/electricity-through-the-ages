@@ -48,6 +48,26 @@ class GridRulesTest {
     }
 
     @Test
+    void aGeneratorIsNeededOnlyWhileSomethingTakesPower() {
+        assertFalse(EnergyStore.takesPower(List.of(), true, 0));
+        assertTrue(EnergyStore.takesPower(List.of(), true, 20));
+        assertTrue(EnergyStore.takesPower(List.of(battery(500)), true, 0));
+        assertFalse(EnergyStore.takesPower(List.of(battery(1000)), true, 0));
+        assertFalse(EnergyStore.takesPower(List.of(battery(500)), false, 0));
+        assertFalse(EnergyStore.takesPower(List.of(cell(500)), true, 0));
+    }
+
+    @Test
+    void onlyChargeThatDiffersFromANewBlockIsRemembered() {
+        assertFalse(EnergyStore.differsFromNew(0, 1000, true));
+        assertTrue(EnergyStore.differsFromNew(500, 1000, true));
+        assertTrue(EnergyStore.differsFromNew(1000, 1000, true));
+        assertFalse(EnergyStore.differsFromNew(1000, 1000, false));
+        assertTrue(EnergyStore.differsFromNew(500, 1000, false));
+        assertTrue(EnergyStore.differsFromNew(0, 1000, false));
+    }
+
+    @Test
     void runningPointsReturnEveryHour() {
         ProgressLedger ledger = new ProgressLedger();
         for (int i = 0; i < 100; i++) {

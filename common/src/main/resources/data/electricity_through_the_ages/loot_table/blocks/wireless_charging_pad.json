@@ -8,7 +8,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "electricity_through_the_ages:wireless_charging_pad"
+          "name": "electricity_through_the_ages:wireless_charging_pad",
+          "modifier": [
+            {
+              "type": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:custom_data"
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1

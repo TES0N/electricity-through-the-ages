@@ -61,6 +61,7 @@ public final class FuelTable {
         lines.add("Steam: " + describe(STEAM));
         lines.add("Gas engines and gas turbines: " + describe(GAS));
         lines.add("Combustion and diesel: " + describe(COMBUSTION));
+        lines.add("A generator saves its fuel while no machine or battery takes its power.");
         return lines;
     }
 

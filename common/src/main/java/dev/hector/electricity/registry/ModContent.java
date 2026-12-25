@@ -124,6 +124,8 @@ public final class ModContent {
                         itemProperties,
                         dev.hector.electricity.cable.CablePorts.kindOfCable(blockId)
                 ));
+            } else if (Catalogs.findBattery(blockId) != null || dev.hector.electricity.engine.PortableCharge.isStation(blockId)) {
+                ITEMS.put(blockId, new dev.hector.electricity.item.StorageItem(BLOCKS.get(blockId), itemProperties));
             } else {
                 ITEMS.put(blockId, new BlockItem(BLOCKS.get(blockId), itemProperties));
             }
@@ -199,7 +201,7 @@ public final class ModContent {
             properties = properties.requiresCorrectToolForDrops().mapColor(MapColor.COLOR_GREEN);
             return new Block(properties);
         }
-        if (blockId.endsWith("bench") || blockId.endsWith("station") || blockId.equals("voltaic_bench")) {
+        if (blockId.endsWith("bench") || blockId.equals("modern_electrical_station") || blockId.equals("voltaic_bench")) {
             return new StationBlock(properties.sound(BlockSoundSets.WOOD).noOcclusion(), blockId, stationName(blockId), tierOf(blockId));
         }
         if (blockId.equals("voltaite_block") || blockId.equals("raw_voltaite_block")) {
