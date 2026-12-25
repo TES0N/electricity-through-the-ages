@@ -9,9 +9,9 @@
         {
           "type": "minecraft:item",
           "name": "electricity_through_the_ages:lithium_iron_phosphate_bank",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:copy_components",
+              "type": "minecraft:copy_components",
               "source": "block_entity",
               "include": [
                 "minecraft:custom_data"
