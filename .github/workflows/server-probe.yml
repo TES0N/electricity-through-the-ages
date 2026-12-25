@@ -1,0 +1,33 @@
+name: Server probe
+
+# Starts a Fabric server that plays the mod's end-to-end checks, then stops.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fabric:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Run the probe
+        run: |
+          mkdir -p fabric/runs/server
+          touch fabric/runs/server/electricity-e2e.flag
+          echo "eula=true" > fabric/runs/server/eula.txt
+          printf 'online-mode=false\nmax-tick-time=-1\n' > fabric/runs/server/server.properties
+          chmod +x gradlew
+          ./gradlew :fabric:runServer
+      - name: Check the report
+        if: always()
+        run: |
+          grep -E "^(PASS|FAIL|NOTE|RESULT)" fabric/runs/server/electricity-e2e-report.txt
+          grep -q "^RESULT PASS" fabric/runs/server/electricity-e2e-report.txt
