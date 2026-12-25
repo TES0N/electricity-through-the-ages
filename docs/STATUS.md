@@ -1,6 +1,9 @@
-# Unreleased changes after 0.4.0
+# Version 0.5.0 status
 
-Fabric, NeoForge, and Forge build on GitHub, and the engine unit tests pass there. The server probe passes on a Fabric development server on GitHub with nuclear compatibility off, including new checks for the machines, the electric bell, sensor, voltage regulator, grid controller, charging station, and electric furnace. These changes have **not** been run on a NeoForge or Forge server, tried with a 0.4.0 world, or played by hand yet.
+Checked on 24 December 2026 against Minecraft 26.4.1 and Java 25. Fabric, NeoForge, and Forge build, and the engine unit tests pass. Each loader ran `tools/server_test.py` on a production dedicated server: the built-in probe with nuclear compatibility off and on, a world made with the released 0.4.0 jar loaded with 0.5.0 and restarted, and the probe again in that upgraded world. The results are in the 0.5.0 release notes. The new sounds and animated faces are client-side and were checked as files, not heard or seen in a running client.
+
+- Running generators have real animated faces. Before, each running face was one frame, so nothing moved. Each generator family now has its own face: turning flywheels and water wheels, spinning windmill and turbine blades, pumping engine pistons, a flickering firebox, shimmering solar panels, and a glowing reactor core.
+- The mod has its own sounds: generator hum, dynamo whir, steam engine, engine, turbine, sparks, hand crank, electric bell, and breaker trip, each with a subtitle. They are original sound effects made for the mod.
 
 - Batteries no longer charge themselves, and single-use cells run down.
 - The charging station is a machine again. It was built as a crafting station by mistake.

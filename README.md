@@ -22,6 +22,25 @@ Download the jar for your loader from the [Releases](https://github.com/TES0N/el
 
 Quilt is not supported on Minecraft 26.4.1 right now.
 
+## The five tiers
+
+Each tier follows a real era and is crafted at its own station, built from the station before it.
+
+```mermaid
+flowchart LR
+    T1["<b>Tier 1 · 1800</b><br/>First sources · DC<br/>Voltaic Bench · level 0<br/>Voltaic pile, galvanic and Daniell cells, hand crank"]
+    T2["<b>Tier 2 · 1831</b><br/>Early DC power · DC<br/>Dynamo Workbench · level 5<br/>Steam, water, and wind dynamos, lead-acid battery, DC motor"]
+    T3["<b>Tier 3 · 1888</b><br/>AC power · AC<br/>Alternator Workbench · level 12<br/>Alternator, transformers, three-phase lines, induction motor"]
+    T4["<b>Tier 4 · 1902</b><br/>Conversion · AC and DC<br/>Converter Workbench · level 20<br/>Rectifier, inverter, rotary converter, gas and diesel engines"]
+    T5["<b>Tier 5 · 1954</b><br/>Modern electricity · AC and DC<br/>Modern Electrical Station · level 30<br/>Turbines, solar arrays, lithium batteries, HVDC, grid controller"]
+    T1 --> T2 --> T3 --> T4 --> T5
+    style T1 fill:#5c4028,color:#fff
+    style T2 fill:#3a3e42,color:#fff
+    style T3 fill:#34503c,color:#fff
+    style T4 fill:#4a4a6a,color:#fff
+    style T5 fill:#2878c8,color:#fff
+```
+
 ## Quick survival progression
 
 1. **Handbook:** Craft the **Electrician's Handbook** from a book, a copper ingot, and paper. It covers recipes, materials, basic electricity training, ore depths, batteries, generators, and the three cable types.
@@ -48,6 +67,12 @@ All blocks and items appear in the **Electricity Through the Ages** Creative tab
 - **Protection:** knife switches, fuses, circuit breakers, and surge protectors cut off their own branch.
 - **Portable Battery:** refill it at a charging station or wireless pad, then empty it into any battery.
 - **Fuel:** steam burns coal or wood, gas engines burn coal gas or biogas, and combustion engines burn alcohol or seed oil. The handbook lists the times.
+
+## Sights and sounds
+
+- Running generators show animated faces: flywheels and water wheels turn, windmill and turbine blades spin, engine pistons pump, fireboxes flicker, and solar panels shimmer.
+- Generators hum, whir, chuff, chug, or whine while they run, and converters and alternators spark now and then.
+- The electric bell rings like a real electric bell, breakers clack when they trip, fuses spark when they blow, and the hand crank ratchets when you turn it. Every sound has a subtitle.
 
 ## Cables
 

@@ -3,8 +3,6 @@ package dev.hector.electricity.block;
 import dev.hector.electricity.craft.Metalworking;
 import dev.hector.electricity.craft.StationCrafting;
 import dev.hector.electricity.engine.FuelTable;
-import dev.hector.electricity.engine.Ingredient;
-import dev.hector.electricity.engine.Smelting;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
@@ -17,7 +15,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
 
 /**
  * The item slots of one machine. A generator has a fuel slot. The crusher and the electric furnace have an input and
