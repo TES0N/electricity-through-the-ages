@@ -201,7 +201,7 @@ public final class ModContent {
             properties = properties.requiresCorrectToolForDrops().mapColor(MapColor.COLOR_GREEN);
             return new Block(properties);
         }
-        if (blockId.endsWith("bench") || blockId.equals("modern_electrical_station")) {
+        if (blockId.endsWith("bench") || blockId.equals("modern_electrical_station") || blockId.equals("voltaic_bench")) {
             return new StationBlock(properties.sound(BlockSoundSets.WOOD).noOcclusion(), blockId, stationName(blockId), tierOf(blockId));
         }
         if (blockId.equals("voltaite_block") || blockId.equals("raw_voltaite_block")) {

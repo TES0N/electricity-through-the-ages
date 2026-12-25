@@ -312,9 +312,9 @@ public class ElectricalBlockEntity extends BlockEntity {
 
     /**
      * Every block that shares power with this one, in walking order, with the links between them.
-     * A cycle leaves out blocks that another piece of the same network already solved in this tick.
+     * The first solve of a tick leaves out blocks that another piece of the same network already solved.
      */
-    private Map<BlockPos, List<BlockPos>> connected(ServerLevel level, boolean cycle) {
+    private Map<BlockPos, List<BlockPos>> connected(ServerLevel level, boolean skipSolved) {
         Map<BlockPos, List<BlockPos>> links = new LinkedHashMap<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         Set<BlockPos> seen = new HashSet<>();
@@ -332,7 +332,7 @@ public class ElectricalBlockEntity extends BlockEntity {
                 if (!level.isLoaded(next)
                         || !(level.getBlockEntity(next) instanceof ElectricalBlockEntity neighbor)
                         || neighbor.open
-                        || (cycle && neighbor.lastSolved == level.getGameTime())
+                        || (skipSolved && neighbor.lastSolved == level.getGameTime())
                         || !CablePorts.linked(level.getBlockState(current), direction, level.getBlockState(next))) {
                     continue;
                 }
@@ -352,7 +352,7 @@ public class ElectricalBlockEntity extends BlockEntity {
     /** Solves the whole network. With zero ticks it only refreshes the readings. */
     private void solve(ServerLevel level, int ticks) {
         double seconds = ticks / 20.0;
-        Map<BlockPos, List<BlockPos>> links = connected(level, ticks > 0);
+        Map<BlockPos, List<BlockPos>> links = connected(level, ticks > 0 && lastSolved != level.getGameTime());
         List<ElectricalBlockEntity> nodes = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (BlockPos pos : links.keySet()) {

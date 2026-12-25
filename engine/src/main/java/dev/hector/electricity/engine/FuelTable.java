@@ -57,10 +57,10 @@ public final class FuelTable {
     public static List<String> handbookLines() {
         List<String> lines = new ArrayList<>();
         lines.add("Right-click a generator with fuel in hand. Each family burns something different.");
-        lines.add("A generator saves its fuel while no machine or battery takes its power.");
         lines.add("Steam: " + describe(STEAM));
         lines.add("Gas engines and gas turbines: " + describe(GAS));
         lines.add("Combustion and diesel: " + describe(COMBUSTION));
+        lines.add("A generator saves its fuel while no machine or battery takes its power.");
         return lines;
     }
 
