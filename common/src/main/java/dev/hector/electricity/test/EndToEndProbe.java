@@ -1097,19 +1097,22 @@ public final class EndToEndProbe {
         BlockPos plant = new BlockPos(4, 94, 60);
         place(level, plant, "alternator");
         entity(level, plant).addFuel(4000);
+        place(level, plant.east(), "ac_three_phase_cable");
         List<ElectricalBlockEntity> motors = new ArrayList<>();
-        for (int x = 1; x <= 11; x++) {
+        for (int x = 2; x <= 12; x++) {
             place(level, plant.east(x), "ac_induction_motor");
             motors.add(entity(level, plant.east(x)));
         }
+        refreshCables(level, plant, 2);
         motors.getFirst().solveNow(level);
+        String shortOfPower = motors.getFirst().status();
         long before = motors.stream().filter(one -> one.status().startsWith("Running")).count();
         place(level, plant.above(), "grid_controller");
         motors.getFirst().solveNow(level);
         long after = motors.stream().filter(one -> one.status().startsWith("Running")).count();
         long off = motors.stream().filter(one -> one.status().startsWith("Switched off")).count();
         String controller = entity(level, plant.above()).status();
-        boolean sheds = before == 0 && after > 0 && off > 0 && after + off == 11;
+        boolean sheds = before == 0 && shortOfPower.startsWith("Not enough power") && after > 0 && off > 0 && after + off == 11;
 
         BlockPos dynamo = new BlockPos(4, 92, 30);
         place(level, dynamo, "steam_dynamo");
@@ -1126,7 +1129,7 @@ public final class EndToEndProbe {
         lines.add((rings ? "PASS" : "FAIL") + " electric bell quietWhenOpen=" + quiet + " status=" + bell.status());
         lines.add((senses ? "PASS" : "FAIL") + " sensor empty=" + empty + " half=" + half + " wire=" + onWire + " status=" + sensor.status());
         lines.add((regulates ? "PASS" : "FAIL") + " voltage regulator before=" + sagging + " after=" + held);
-        lines.add((sheds ? "PASS" : "FAIL") + " grid controller before=" + before + " after=" + after + " off=" + off + " status=" + controller);
+        lines.add((sheds ? "PASS" : "FAIL") + " grid controller before=" + before + " " + shortOfPower + " after=" + after + " off=" + off + " status=" + controller);
         lines.add((charges ? "PASS" : "FAIL") + " charging station " + charging);
         return rings && senses && regulates && sheds && charges;
     }
