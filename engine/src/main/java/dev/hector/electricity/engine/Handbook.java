@@ -8,9 +8,27 @@ public final class Handbook {
     private Handbook() {
     }
 
-    public record Page(String title, List<String> lines, String section, String icon, List<String> diagram) {
+    /**
+     * One handbook page. {@code widget} names an extra view the screen draws under the text: "progress" for the
+     * tier ladder, "depths" for the ore depth chart, "recipes:N" for tier N's recipe cards, and "structure:ID" for
+     * a 3D build guide from {@link Structures}. Empty means text only.
+     */
+    public record Page(String title, List<String> lines, String section, String icon, List<String> diagram, String widget) {
+        public Page(String title, List<String> lines, String section, String icon, List<String> diagram) {
+            this(title, lines, section, icon, diagram, "");
+        }
+
         public Page(String title, List<String> lines) {
-            this(title, lines, sectionOf(title), iconOf(title), List.of());
+            this(title, lines, sectionOf(title), iconOf(title), List.of(), "");
+        }
+
+        public Page withWidget(String widget) {
+            return new Page(title, lines, section, icon, diagram, widget);
+        }
+
+        /** The build guide id when this page has one, or an empty string. */
+        public String structure() {
+            return widget.startsWith("structure:") ? widget.substring("structure:".length()) : "";
         }
     }
 
@@ -21,8 +39,10 @@ public final class Handbook {
         pages.add(new Page("Electrician's Handbook", List.of(
                 "Electricity level: " + electricityLevel,
                 "Next tier: " + nextTierLine(electricityLevel),
-                "This book lists what to collect, how electricity works, and where the mod's minerals are found."
-        )));
+                "This book lists what to collect, how electricity works, and where the mod's minerals are found.",
+                "You earn electricity points by crafting at stations, placing new machines for the first time, and keeping machines running. Points raise your level, and each level unlocks the next station.",
+                "Use the chapters on the left, the arrow keys, or the search box to move around. Multiblock pages have a 3D guide that builds the machine layer by layer."
+        )).withWidget("progress"));
         pages.add(new Page("Direct current", List.of(
                 "DC, direct current, flows steadily in one direction.",
                 "Piles, batteries, solar panels, and dynamos make DC.",
@@ -69,7 +89,8 @@ public final class Handbook {
             minerals.add(mineral.depthLine());
         }
         minerals.add("Rubber in this version is smelted from a slimeball. A rubber tree is planned for a later version.");
-        pages.add(new Page("Where to find minerals", minerals));
+        minerals.add("Deepslate starts at Y 0. Voltaite is most common from Y 0 to Y 16, so a branch mine at Y 8 finds both forms.");
+        pages.add(new Page("Where to find minerals", minerals).withWidget("depths"));
         pages.add(new Page("From ore to usable metal", List.of(
                 "Craft the handbook from a book, a copper ingot, and paper.",
                 "Mine voltaite, Y -32 to Y 48, or deepslate voltaite, Y -59 to Y 0. Iron pickaxe drops raw voltaite.",
@@ -130,42 +151,28 @@ public final class Handbook {
             pages.add(new Page(familyName(family) + " generators", lines));
         }
 
-        pages.add(new Page("Steam turbine multiblock", List.of(
+        pages.add(new Page("Building multiblocks", List.of(
+                "Large generators are built from several blocks around one controller block.",
+                "Open a machine's page and press Show me how to build. The guide drops the blocks in one layer at a time. Drag to turn it, scroll to zoom, and hover a block to see what it is.",
+                "In your inventory, hover a controller or frame block and press G to open its guide.",
+                "Directions matter: the front row faces north and the back row goes on the south side. The compass in the guide shows north.",
+                "When the last block is in place, sparks fly and the controller says it is assembled. Right-click the controller, or use an Engineer's Hammer, to see what is missing."
+        ), "Multiblocks", "engineers_hammer", List.of(), ""));
+        pages.add(structurePage("Steam turbine multiblock", Structures.guide("steam_turbine"), List.of(
                 "Steam Turbine multiblock, 3 by 2 by 2.",
                 "Bottom: firebox, turbine, firebox / casing, coil, casing.",
-                "Top: exhaust, coil, exhaust / casing, coil, casing.",
-                "F firebox, C turbine, S casing, K coil, E exhaust."
-        ), "Multiblocks", "steam_turbine", List.of(
-                "FCF",
-                "SKS",
-                "EKE",
-                "SKS"
+                "Top: exhaust, coil, exhaust / casing, coil, casing."
         )));
-        pages.add(new Page("Combustion generator multiblock", List.of(
+        pages.add(structurePage("Combustion generator multiblock", Structures.guide("combustion_generator"), List.of(
                 "Diesel, gas-engine, modern combustion, and modern gas generators use the same 3 by 2 by 2 frame.",
                 "Bottom layer: Radiator Vent, controller, Radiator Vent, then Steel Machine Casing, Engine Block, Steel Machine Casing.",
                 "Top layer: Exhaust Pipe, Copper Coil Block, Exhaust Pipe, then Steel Machine Casing, Copper Coil Block, Steel Machine Casing.",
-                "The controller burns fuel only after the frame is assembled. See Generator fuel.",
-                "Right-click or use an Engineer's Hammer to check the structure.",
-                "R radiator, D controller, S casing, E engine, P pipe, K coil."
-        ), "Multiblocks", "diesel_generator", List.of(
-                "RDR",
-                "SES",
-                "PKP",
-                "SKS"
+                "The controller burns fuel only after the frame is assembled. See Generator fuel."
         )));
-        pages.add(new Page("Industrial wind turbine", List.of(
+        pages.add(structurePage("Industrial wind turbine", Structures.guide("modern_wind_turbine"), List.of(
                 "The Modern Wind Turbine is the hub. Place five Steel Tower Posts directly below it.",
                 "The hub needs clear sky. Output rises with altitude.",
-                "Right-click the hub, or use an Engineer's Hammer, to see whether the tower is complete.",
                 "Early windmill dynamos and wind alternators stay single blocks."
-        ), "Multiblocks", "modern_wind_turbine", List.of(
-                "H",
-                "P",
-                "P",
-                "P",
-                "P",
-                "P"
         )));
         pages.add(new Page("Nuclear power", List.of(
                 "This mod has no nuclear material of its own.",
@@ -183,9 +190,26 @@ public final class Handbook {
                             + (recipe.alternate() ? " (alternate, costs more)" : ""));
                 }
             }
-            pages.add(new Page("Tier " + tier.number() + " recipes: " + tier.title(), lines));
+            pages.add(new Page("Tier " + tier.number() + " recipes: " + tier.title(), lines).withWidget("recipes:" + tier.number()));
         }
         return pages;
+    }
+
+    private static Page structurePage(String title, Structures.Guide guide, List<String> intro) {
+        List<String> lines = new ArrayList<>(intro);
+        lines.add("Size: " + guide.width() + " wide, " + guide.height() + " tall, " + guide.depth() + " deep. " + guide.parts().size() + " blocks.");
+        StringBuilder bill = new StringBuilder("You need: ");
+        int n = 0;
+        for (var entry : guide.billOfMaterials().entrySet()) {
+            bill.append(n++ > 0 ? ", " : "").append(entry.getValue()).append(' ').append(Structures.plural(Structures.pretty(entry.getKey()), entry.getValue()));
+        }
+        lines.add(bill + ".");
+        lines.addAll(guide.notes());
+        if (!guide.requirement().isEmpty()) {
+            lines.add(guide.requirement());
+        }
+        lines.add("Right-click or use an Engineer's Hammer to check the structure.");
+        return new Page(title, List.copyOf(lines), "Multiblocks", guide.controllers().getFirst(), Structures.diagram(guide), "structure:" + guide.id());
     }
 
     public static String nextTierLine(int level) {

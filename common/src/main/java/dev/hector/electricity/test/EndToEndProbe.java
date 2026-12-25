@@ -88,6 +88,7 @@ public final class EndToEndProbe {
             ok &= playCables(lines);
             ok &= playNuclearMachines(lines);
             ok &= playMultiblocks(lines);
+            ok &= checkBuildGuides(lines);
             ok &= EnergyProbe.check(server, lines);
             ok &= checkSurvivalLoop(lines);
         } catch (Throwable error) {
@@ -425,6 +426,58 @@ public final class EndToEndProbe {
         boolean ok = expectOn ? status.contains("line") && status.contains("AC") : !status.contains("AC ");
         lines.add((ok ? "PASS" : "FAIL") + " nuclear turbine status=" + status + " enabled=" + expectOn);
         return ok;
+    }
+
+    /**
+     * Builds every multiblock block by block in the order its 3D handbook guide shows, for every controller, and checks
+     * that the structure checker accepts it only once the last block is placed and rejects it when any one block is missing.
+     */
+    private static boolean checkBuildGuides(List<String> lines) {
+        ServerLevel level = server.overworld();
+        boolean all = true;
+        int column = 0;
+        for (dev.hector.electricity.engine.Structures.Guide guide : dev.hector.electricity.engine.Structures.GUIDES) {
+            for (String controllerId : guide.controllers()) {
+                BlockPos origin = new BlockPos(80 + column * 8, 120, 80);
+                column++;
+                boolean earlyForm = false;
+                boolean controllerPlaced = false;
+                int placed = 0;
+                int total = 0;
+                for (dev.hector.electricity.engine.Structures.Step step : guide.steps()) {
+                    total += step.parts().size();
+                }
+                for (dev.hector.electricity.engine.Structures.Step step : guide.steps()) {
+                    for (dev.hector.electricity.engine.Structures.Part part : step.parts()) {
+                        String id = part.dx() == 0 && part.dy() == 0 && part.dz() == 0 ? controllerId : part.blockId();
+                        level.setBlock(origin.offset(part.dx(), part.dy(), part.dz()), ModContent.BLOCKS.get(id).defaultBlockState(), 3, 0);
+                        placed++;
+                        controllerPlaced |= id.equals(controllerId);
+                        // The checker runs from the controller, so an early form only counts once the controller is down.
+                        if (controllerPlaced && placed < total && dev.hector.electricity.multiblock.Multiblocks.isFormed(level, origin, controllerId)) {
+                            earlyForm = true;
+                        }
+                    }
+                }
+                boolean formed = dev.hector.electricity.multiblock.Multiblocks.isFormed(level, origin, controllerId);
+                boolean eachNeeded = true;
+                for (dev.hector.electricity.engine.Structures.Part part : guide.layout()) {
+                    BlockPos spot = origin.offset(part.dx(), part.dy(), part.dz());
+                    var kept = level.getBlockState(spot);
+                    level.setBlock(spot, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3, 0);
+                    eachNeeded &= !dev.hector.electricity.multiblock.Multiblocks.isFormed(level, origin, controllerId);
+                    level.setBlock(spot, kept, 3, 0);
+                }
+                boolean ok = formed && !earlyForm && eachNeeded;
+                all &= ok;
+                lines.add((ok ? "PASS" : "FAIL") + " build guide " + guide.id() + " with " + controllerId + ": " + total
+                        + " blocks in " + guide.steps().size() + " steps, formed=" + formed + " early=" + earlyForm + " everyBlockNeeded=" + eachNeeded);
+                for (dev.hector.electricity.engine.Structures.Part part : guide.parts()) {
+                    level.setBlock(origin.offset(part.dx(), part.dy(), part.dz()), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3, 0);
+                }
+            }
+        }
+        return all;
     }
 
     private static boolean playMultiblocks(List<String> lines) {

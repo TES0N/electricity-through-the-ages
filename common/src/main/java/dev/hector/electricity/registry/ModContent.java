@@ -126,6 +126,8 @@ public final class ModContent {
                 ));
             } else if (Catalogs.findBattery(blockId) != null || dev.hector.electricity.engine.PortableCharge.isStation(blockId)) {
                 ITEMS.put(blockId, new dev.hector.electricity.item.StorageItem(BLOCKS.get(blockId), itemProperties));
+            } else if (dev.hector.electricity.engine.Structures.guideFor(blockId) != null) {
+                ITEMS.put(blockId, new dev.hector.electricity.item.MultiblockItem(BLOCKS.get(blockId), itemProperties, blockId));
             } else {
                 ITEMS.put(blockId, new BlockItem(BLOCKS.get(blockId), itemProperties));
             }

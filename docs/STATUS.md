@@ -1,3 +1,7 @@
+# Version 0.6.0 status
+
+Checked on 25 December 2026 against Minecraft 26.4.1 and Java 25. Fabric, NeoForge, and Forge build, and the engine unit tests pass (including the shared multiblock layouts in `StructuresTest`). Each loader ran `tools/server_test.py` on a production dedicated server as for 0.5.0, now with a check that builds every multiblock in its 3D guide's order for each of the six controllers. The Fabric and NeoForge dev clients ran off-screen under Xvfb with software OpenGL: they opened the new handbook and every build guide, checked all 32 multiblock block models load, confirmed every station and machine screen registered, and saved screenshots. The Forge dev client does not start in this workspace (a module conflict in the dev run, not in the jar), so the Forge client fix for frozen client registries is the same as the verified NeoForge one but was not seen running.
+
 # Version 0.5.0 status
 
 Checked on 24 December 2026 against Minecraft 26.4.1 and Java 25. Fabric, NeoForge, and Forge build, and the engine unit tests pass. Each loader ran `tools/server_test.py` on a production dedicated server: the built-in probe with nuclear compatibility off and on, a world made with the released 0.4.0 jar loaded with 0.5.0 and restarted, and the probe again in that upgraded world. The results are in the 0.5.0 release notes. The new sounds and animated faces are client-side and were checked as files, not heard or seen in a running client.

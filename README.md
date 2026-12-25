@@ -16,9 +16,9 @@ Download the jar for your loader from the [Releases](https://github.com/TES0N/el
 
 | Loader | File |
 | --- | --- |
-| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.5.0.jar` (also needs Fabric API) |
-| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.5.0.jar` |
-| Forge | `electricity_through_the_ages-forge-26.4.1-0.5.0.jar` |
+| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.6.0.jar` (also needs Fabric API) |
+| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.6.0.jar` |
+| Forge | `electricity_through_the_ages-forge-26.4.1-0.6.0.jar` |
 
 Quilt is not supported on Minecraft 26.4.1 right now.
 
@@ -43,13 +43,17 @@ flowchart LR
 
 ## Quick survival progression
 
-1. **Handbook:** Craft the **Electrician's Handbook** from a book, a copper ingot, and paper. It covers recipes, materials, basic electricity training, ore depths, batteries, generators, and the three cable types.
+1. **Handbook:** Craft the **Electrician's Handbook** from a book, a copper ingot, and paper. It has a chapter sidebar, search, a progress ladder through the five tiers, recipe cards, an ore depth chart, basic electricity training, batteries, generators, and the three cable types.
+
+   ![Electrician's Handbook](docs/images/handbook.png)
 2. **Ore:** Mine **Voltaite ore** or **Deepslate Voltaite ore** with an iron pickaxe to get Raw Voltaite (Silk Touch drops the ore block).
 3. **Smelting or crushing:** Smelt or blast the ore, raw ore, or dust into Voltaite ingots, or run it through a powered **Ore Crusher** for double output (1 raw ore → 2 dust → 2 ingots).
 4. **Plates and wires:** Early on, use the **Engineer's Hammer** (1 ingot → 1 plate) and **Wire Cutters** (1 plate → 2 wires).
 5. **Voltaic Bench:** Upgrade to the **Voltaic Bench** for better yields (1 ingot → 2 plates, 1 plate → 3 wires).
 6. **Power:** Build batteries, generators, and the matching cable, then use transformers to step AC voltage up for long-distance lines and back down for your machines. Right-click a machine, or use the multimeter, to read the circuit.
-7. **Multiblocks:** Later machines such as the steam turbine, diesel and gas generators, and the industrial wind turbine are built from the layouts in the handbook. Early machines stay single blocks.
+7. **Multiblocks:** Later machines such as the steam turbine, diesel and gas generators, and the industrial wind turbine are built from the layouts in the handbook. Each one has a 3D build guide that drops the blocks in layer by layer: click **Show me how to build** on its handbook page, or press **G** over the block in your inventory. Early machines stay single blocks.
+
+   ![3D build guide](docs/images/build-guide.gif)
 
 All blocks and items appear in the **Electricity Through the Ages** Creative tab and in Creative search.
 

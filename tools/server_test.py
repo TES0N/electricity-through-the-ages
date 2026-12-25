@@ -179,6 +179,10 @@ def probe(command, home, label, flags=()):
     for flag in ("electricity-e2e.flag", *flags):
         (home / flag).unlink()
     check("RESULT PASS" in lines, f"{label}: built-in server probe")
+    guides = [line for line in lines if " build guide " in line]
+    if guides:
+        check(len(guides) == 6 and all(line.startswith("PASS") for line in guides),
+              f"{label}: every 3D build guide builds a structure the checker accepts ({len(guides)} controllers)")
 
 
 def add_uranium(world):

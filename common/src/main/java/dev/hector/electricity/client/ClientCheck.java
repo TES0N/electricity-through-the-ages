@@ -38,6 +38,12 @@ public final class ClientCheck {
         if (minecraft == null || minecraft.gameDirectory == null) {
             return;
         }
+        if (dev.hector.electricity.client.guide.GuideCheck.wanted(minecraft)) {
+            if (minecraft.gui.overlay() == null) {
+                dev.hector.electricity.client.guide.GuideCheck.tick(minecraft);
+            }
+            return;
+        }
         Path handbookFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-check.flag");
         Path stationFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-station.flag");
         Path creativeFlag = minecraft.gameDirectory.toPath().resolve("electricity-client-creative.flag");

@@ -16,14 +16,37 @@ import net.minecraft.world.inventory.MenuType;
 
 public final class ClientMenus {
     private static boolean registered;
+    private static boolean gaveUp;
 
     private ClientMenus() {
     }
 
-    @SuppressWarnings("unchecked")
+    /**
+     * Registers the screens and the renderer while the loader holds the client registries open (NeoForge's
+     * RegisterEvent). Loaders that freeze those registries before the first tick must call this.
+     */
+    public static void registerWhileOpen() {
+        registerScreens();
+        registerRenderer(true);
+    }
+
     public static void register() {
+        if (gaveUp) {
+            return;
+        }
+        try {
+            registerScreens();
+            registerRenderer(false);
+        } catch (IllegalStateException frozen) {
+            // A frozen client registry: retrying every tick would only throw again.
+            gaveUp = true;
+            dev.hector.electricity.Constants.LOG.error("Could not register Electricity Through the Ages screens: {}", frozen.getMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void registerScreens() {
         if (registered) {
-            registerRenderer();
             return;
         }
         int ready = 0;
@@ -50,13 +73,12 @@ public final class ClientMenus {
             ready++;
         }
         registered = ready == ModMenus.stations().length + ModMenus.machines().length;
-        registerRenderer();
     }
 
     private static boolean rendererRegistered;
 
-    private static void registerRenderer() {
-        if (rendererRegistered || ModContent.ELECTRICAL_ENTITY == null) {
+    private static void registerRenderer(boolean force) {
+        if (rendererRegistered || (!force && ModContent.ELECTRICAL_ENTITY == null)) {
             return;
         }
         try {

@@ -6,8 +6,15 @@ public final class ForgeClient {
     private ForgeClient() {
     }
 
-    public static void init() {
-        ClientMenus.register();
+    public static void init(net.minecraftforge.eventbus.api.bus.BusGroup modBus) {
+        // Forge freezes the client registries before the first tick, so screens and the renderer go in while its
+        // RegisterEvent holds them open.
+        net.minecraftforge.registries.RegisterEvent.getBus(modBus).addListener(event -> {
+            if (event.getRegistryKey().equals(net.minecraft.client.core.registries.ClientRegistries.MENU_SCREEN)
+                    || event.getRegistryKey().equals(net.minecraft.client.core.registries.ClientRegistries.BLOCK_ENTITY_RENDERER)) {
+                ClientMenus.registerWhileOpen();
+            }
+        });
         ClientProgress.setListener(ClientAccess::refreshHandbook);
         net.minecraftforge.event.TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientCheck.tick());
         ClientAccess.setHandbookOpener(HandbookOpener::open);

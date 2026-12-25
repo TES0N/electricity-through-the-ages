@@ -13,7 +13,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-import java.util.ArrayList;
+import dev.hector.electricity.engine.Structures;
+import dev.hector.electricity.engine.Structures.Part;
+
 import java.util.List;
 
 /** Structure checks for the steam, combustion, and industrial wind machines. */
@@ -21,16 +23,9 @@ public final class Multiblocks {
     private Multiblocks() {
     }
 
-    public record Part(int dx, int dy, int dz, String blockId) {
-    }
-
+    /** Layouts live in {@link Structures}, which the handbook's 3D build guides read too. */
     public static boolean isController(String id) {
-        return id.equals("steam_turbine")
-                || id.equals("diesel_generator")
-                || id.equals("gas_engine_generator")
-                || id.equals("modern_combustion_generator")
-                || id.equals("modern_gas_generator")
-                || id.equals("modern_wind_turbine");
+        return Structures.isController(id);
     }
 
     public static boolean isGenerator(String id) {
@@ -39,16 +34,7 @@ public final class Multiblocks {
     }
 
     public static List<Part> layout(String controllerId) {
-        if (controllerId.equals("steam_turbine")) {
-            return steamLayout();
-        }
-        if (controllerId.equals("modern_wind_turbine")) {
-            return windLayout();
-        }
-        if (isController(controllerId)) {
-            return combustionLayout();
-        }
-        return List.of();
+        return Structures.layout(controllerId);
     }
 
     public static String missing(Level level, BlockPos controller, String controllerId) {
@@ -175,46 +161,6 @@ public final class Multiblocks {
     private static boolean matches(BlockState state, String blockId) {
         Block block = ModContent.BLOCKS.get(blockId);
         return block != null && state.is(block);
-    }
-
-    private static List<Part> steamLayout() {
-        List<Part> parts = new ArrayList<>();
-        parts.add(new Part(-1, 0, 0, "boiler_firebox"));
-        parts.add(new Part(1, 0, 0, "boiler_firebox"));
-        parts.add(new Part(-1, 0, 1, "steel_machine_casing"));
-        parts.add(new Part(0, 0, 1, "copper_coil_block"));
-        parts.add(new Part(1, 0, 1, "steel_machine_casing"));
-        parts.add(new Part(-1, 1, 0, "exhaust_stack"));
-        parts.add(new Part(0, 1, 0, "copper_coil_block"));
-        parts.add(new Part(1, 1, 0, "exhaust_stack"));
-        parts.add(new Part(-1, 1, 1, "steel_machine_casing"));
-        parts.add(new Part(0, 1, 1, "copper_coil_block"));
-        parts.add(new Part(1, 1, 1, "steel_machine_casing"));
-        return parts;
-    }
-
-    private static List<Part> combustionLayout() {
-        List<Part> parts = new ArrayList<>();
-        parts.add(new Part(-1, 0, 0, "radiator_vent"));
-        parts.add(new Part(1, 0, 0, "radiator_vent"));
-        parts.add(new Part(-1, 0, 1, "steel_machine_casing"));
-        parts.add(new Part(0, 0, 1, "engine_block"));
-        parts.add(new Part(1, 0, 1, "steel_machine_casing"));
-        parts.add(new Part(-1, 1, 0, "exhaust_pipe"));
-        parts.add(new Part(0, 1, 0, "copper_coil_block"));
-        parts.add(new Part(1, 1, 0, "exhaust_pipe"));
-        parts.add(new Part(-1, 1, 1, "steel_machine_casing"));
-        parts.add(new Part(0, 1, 1, "copper_coil_block"));
-        parts.add(new Part(1, 1, 1, "steel_machine_casing"));
-        return parts;
-    }
-
-    private static List<Part> windLayout() {
-        List<Part> parts = new ArrayList<>();
-        for (int i = 1; i <= 5; i++) {
-            parts.add(new Part(0, -i, 0, "steel_tower_post"));
-        }
-        return parts;
     }
 
     public static String pretty(String id) {

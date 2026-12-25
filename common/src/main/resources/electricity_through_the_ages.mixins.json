@@ -6,7 +6,9 @@
   "mixins": [
     "ResultSlotMixin"
   ],
-  "client": [],
+  "client": [
+    "ContainerScreenGuideMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1

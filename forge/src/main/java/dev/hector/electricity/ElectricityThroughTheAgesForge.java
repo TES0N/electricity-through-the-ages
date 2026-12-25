@@ -93,7 +93,7 @@ public final class ElectricityThroughTheAgesForge {
         FMLCommonSetupEvent.getBus(modBus).addListener(event -> ModContent.bindElectricalType(electrical.get()));
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
-            dev.hector.electricity.client.ForgeClient.init();
+            dev.hector.electricity.client.ForgeClient.init(modBus);
         }
         FMLCommonSetupEvent.getBus(modBus).addListener(event -> CommonClass.init());
     }

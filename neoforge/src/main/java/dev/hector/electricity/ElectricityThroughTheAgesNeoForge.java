@@ -90,7 +90,7 @@ public final class ElectricityThroughTheAgesNeoForge {
         modBus.addListener((FMLCommonSetupEvent event) -> ModContent.bindElectricalType(electrical.get()));
 
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
-            dev.hector.electricity.client.NeoForgeClient.init();
+            dev.hector.electricity.client.NeoForgeClient.init(modBus);
         }
         modBus.addListener((FMLCommonSetupEvent event) -> CommonClass.init());
     }
