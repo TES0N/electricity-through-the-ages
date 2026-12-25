@@ -1,5 +1,6 @@
 package dev.hector.electricity.client;
 
+import dev.hector.electricity.menu.MachineMenu;
 import dev.hector.electricity.menu.StationMenu;
 import dev.hector.electricity.registry.ModContent;
 import dev.hector.electricity.registry.ModMenus;
@@ -38,7 +39,17 @@ public final class ClientMenus {
             }
             ready++;
         }
-        registered = ready == ModMenus.stations().length;
+        for (String name : ModMenus.machines()) {
+            if (BuiltInRegistries.MENU.getValue(ModContent.id(name)) == null) {
+                continue;
+            }
+            ResourceKey<MenuScreens.ScreenConstructor<?, ?>> key = ResourceKey.create(ClientRegistries.MENU_SCREEN, ModContent.id(name));
+            if (BuiltInClientRegistries.MENU_SCREEN.getValue(key) == null) {
+                Registry.register(BuiltInClientRegistries.MENU_SCREEN, key, new MachineScreenFactory());
+            }
+            ready++;
+        }
+        registered = ready == ModMenus.stations().length + ModMenus.machines().length;
         registerRenderer();
     }
 
@@ -71,7 +82,20 @@ public final class ClientMenus {
                 return false;
             }
         }
+        for (String name : ModMenus.machines()) {
+            ResourceKey<MenuScreens.ScreenConstructor<?, ?>> key = ResourceKey.create(ClientRegistries.MENU_SCREEN, ModContent.id(name));
+            if (BuiltInClientRegistries.MENU_SCREEN.getValue(key) == null) {
+                return false;
+            }
+        }
         return true;
+    }
+
+    private static final class MachineScreenFactory implements MenuScreens.ScreenConstructor<MachineMenu, MachineMenuScreen> {
+        @Override
+        public MachineMenuScreen create(MachineMenu menu, Inventory inventory, Component title) {
+            return new MachineMenuScreen(menu, inventory, title);
+        }
     }
 
     private static final class StationScreenFactory implements MenuScreens.ScreenConstructor<StationMenu, StationScreen> {

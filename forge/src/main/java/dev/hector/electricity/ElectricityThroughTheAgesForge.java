@@ -50,6 +50,12 @@ public final class ElectricityThroughTheAgesForge {
                 return ModMenus.MENUS.get(name);
             });
         }
+        for (String name : ModMenus.machines()) {
+            menus.register(name, () -> {
+                ModMenus.create();
+                return ModMenus.MACHINES.get(name);
+            });
+        }
         RegistryObject<BlockEntityType<ElectricalBlockEntity>> electrical = blockEntities.register(
                 "electrical",
                 () -> {

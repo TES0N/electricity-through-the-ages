@@ -3,19 +3,25 @@ package dev.hector.electricity.block;
 import dev.hector.electricity.client.ClientAccess;
 import dev.hector.electricity.client.GeneratorEffects;
 import dev.hector.electricity.engine.Protection;
+import dev.hector.electricity.menu.MachineMenu;
 import dev.hector.electricity.multiblock.Multiblocks;
 import dev.hector.electricity.progress.ElectricProgress;
 import dev.hector.electricity.registry.ModContent;
+import dev.hector.electricity.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -28,7 +34,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-public class ElectricalBlock extends Block implements EntityBlock {
+public class ElectricalBlock extends Block implements EntityBlock, WorldlyContainerHolder {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private static final ThreadLocal<Boolean> NEXT_LIT = ThreadLocal.withInitial(() -> false);
 
@@ -69,6 +75,24 @@ public class ElectricalBlock extends Block implements EntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ElectricalBlockEntity(pos, state);
+    }
+
+    /** Hoppers look here for the slots. Null means that this block has none. */
+    @Override
+    public @Nullable WorldlyContainer getContainer(BlockState state, LevelAccessor level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof ElectricalBlockEntity electrical ? electrical.items() : null;
+    }
+
+    private boolean hasSlots() {
+        return MachineItems.slotCount(machineId) > 0;
+    }
+
+    private void openSlots(ServerPlayer player, MachineItems items) {
+        var menuType = ModMenus.MACHINES.get(ModMenus.machineMenu(items.getContainerSize()));
+        player.openMenu(new SimpleMenuProvider(
+                (containerId, inventory, opener) -> new MachineMenu(menuType, containerId, inventory, items),
+                getName()
+        ));
     }
 
     @Override
@@ -122,7 +146,9 @@ public class ElectricalBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (level.isClientSide()) {
-            if (Multiblocks.isGenerator(machineId)) {
+            if (hasSlots()) {
+                ClientAccess.useMachine(pos);
+            } else if (Multiblocks.isGenerator(machineId)) {
                 ClientAccess.openMachine(pos);
             }
             return InteractionResult.SUCCESS;
@@ -139,6 +165,10 @@ public class ElectricalBlock extends Block implements EntityBlock {
                 Multiblocks.refresh(level, pos, machineId, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
                 player.sendSystemMessage(Component.literal(Multiblocks.inspect(level, pos, machineId)));
             }
+            if (electrical.items() != null && player instanceof ServerPlayer serverPlayer) {
+                openSlots(serverPlayer, electrical.items());
+                return InteractionResult.SUCCESS;
+            }
             player.sendSystemMessage(Component.literal(electrical.statusLine()));
         }
         return InteractionResult.SUCCESS;
@@ -154,6 +184,9 @@ public class ElectricalBlock extends Block implements EntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (level.isClientSide()) {
+            if (hasSlots()) {
+                ClientAccess.useMachine(pos);
+            }
             return InteractionResult.SUCCESS;
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);

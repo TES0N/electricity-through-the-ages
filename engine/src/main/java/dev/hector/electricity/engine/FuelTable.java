@@ -57,6 +57,7 @@ public final class FuelTable {
     public static List<String> handbookLines() {
         List<String> lines = new ArrayList<>();
         lines.add("Right-click a generator with fuel in hand. Each family burns something different.");
+        lines.add("Or fill its fuel slot: right-click with an empty hand, or point a hopper at it. It lights the next item when the last one burns out.");
         lines.add("Steam: " + describe(STEAM));
         lines.add("Gas engines and gas turbines: " + describe(GAS));
         lines.add("Combustion and diesel: " + describe(COMBUSTION));

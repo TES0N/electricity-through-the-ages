@@ -1,0 +1,58 @@
+name: Server probe
+
+# Starts a real server on each loader and runs the in-game checks in EndToEndProbe.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - loader: fabric
+            run: fabric/runs/server
+          - loader: neoforge
+            run: neoforge/runs/server
+          - loader: forge
+            run: forge/runs
+    env:
+      RUN: ${{ matrix.run }}
+      LOADER: ${{ matrix.loader }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.4.0
+          path: previous
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Prepare the server folders
+        run: |
+          chmod +x gradlew previous/gradlew
+          for run in "$RUN" "previous/$RUN"; do
+            mkdir -p "$run"
+            echo eula=true > "$run/eula.txt"
+            printf '%s\n' online-mode=false pause-when-empty-seconds=-1 'level-type=minecraft\:flat' > "$run/server.properties"
+            touch "$run/electricity-e2e.flag"
+          done
+      - name: Make a world with 0.4.0
+        run: cd previous && timeout 1200 ./gradlew ":$LOADER:runServer"
+      - name: Run the probe on that world
+        run: |
+          cp -r "previous/$RUN/world" "$RUN/world"
+          touch "$RUN/electricity-previous-world.flag"
+          timeout 1200 ./gradlew ":$LOADER:runServer"
+      - name: Show the report
+        if: always()
+        run: |
+          grep -E '^(PASS|FAIL|NOTE|RESULT)' "$RUN/electricity-e2e-report.txt"
+          grep -q '^RESULT PASS' "$RUN/electricity-e2e-report.txt"
