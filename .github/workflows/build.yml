@@ -16,7 +16,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      - run: chmod +x gradlew && ./gradlew :engine:test :fabric:jar :neoforge:jar :forge:jar
+      - name: Build
+        shell: bash
+        run: |
+          chmod +x gradlew
+          # Retry, because Minecraft and Forge downloads sometimes fail or time out on CI runners.
+          for attempt in 1 2 3; do
+            ./gradlew :engine:test :fabric:jar :neoforge:jar :forge:jar && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build attempt $attempt failed; retrying in 30 seconds"
+              sleep 30
+            fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jars
