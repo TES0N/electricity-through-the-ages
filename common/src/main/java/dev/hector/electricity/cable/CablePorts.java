@@ -46,7 +46,8 @@ public final class CablePorts {
             case "rectifier", "inverter", "rotary_converter", "universal_motor" -> EnumSet.of(CableKind.DC, CableKind.SINGLE_PHASE);
             case "step_down_transformer", "ac_distribution_panel" -> EnumSet.of(CableKind.THREE_PHASE, CableKind.SINGLE_PHASE);
             case "hvdc_converter" -> EnumSet.of(CableKind.THREE_PHASE, CableKind.DC);
-            case "street_light" -> EnumSet.of(CableKind.SINGLE_PHASE);
+            case "street_light", "isolation_transformer" -> EnumSet.of(CableKind.SINGLE_PHASE);
+            case "phase_converter" -> EnumSet.of(CableKind.SINGLE_PHASE, CableKind.THREE_PHASE);
             case "alternator", "wind_alternator", "water_turbine", "steam_turbine", "gas_engine_generator",
                     "diesel_generator", "modern_gas_generator", "modern_combustion_generator", "gas_turbine",
                     "combined_cycle_turbine", "modern_wind_turbine", "ac_induction_motor", "step_up_transformer",

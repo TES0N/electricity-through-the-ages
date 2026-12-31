@@ -1,0 +1,56 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:steam_dynamo"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.steam_dynamo.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.steam_dynamo.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "electricity_through_the_ages:progress/dynamo_workbench",
+  "criteria": {
+    "has_steam_dynamo": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:steam_dynamo"
+          }
+        ]
+      }
+    },
+    "has_hand_crank_generator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:hand_crank_generator"
+          }
+        ]
+      }
+    },
+    "has_water_wheel_dynamo": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:water_wheel_dynamo"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_steam_dynamo",
+      "has_hand_crank_generator",
+      "has_water_wheel_dynamo"
+    ]
+  ]
+}

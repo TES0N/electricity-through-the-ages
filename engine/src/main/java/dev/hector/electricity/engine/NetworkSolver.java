@@ -24,8 +24,13 @@ public final class NetworkSolver {
     public record LoadResult(String name, LoadStatus status, double deliveredVoltage, double deliveredWatts, double speed) {
     }
 
-    public record Transformers(boolean stepUp, boolean stepDown) {
+    /** Ratio is the step-up transformer's tap, such as 10 for 1:10. */
+    public record Transformers(boolean stepUp, boolean stepDown, int ratio) {
         public static final Transformers NONE = new Transformers(false, false);
+
+        public Transformers(boolean stepUp, boolean stepDown) {
+            this(stepUp, stepDown, 10);
+        }
     }
 
     public record Solution(
@@ -95,10 +100,10 @@ public final class NetworkSolver {
         boolean stepUp = ac && transformers.stepUp();
         boolean stepDown = ac && transformers.stepDown();
         if (stepUp) {
-            availableWatts = ElectricityMath.afterLoss(availableWatts, ElectricityMath.TRANSFORMER_LOSS);
+            availableWatts = ElectricityMath.afterLoss(availableWatts, ElectricityMath.TRANSFORMER_LOSS * Tuning.conversionLoss());
         }
         if (stepDown) {
-            availableWatts = ElectricityMath.afterLoss(availableWatts, ElectricityMath.TRANSFORMER_LOSS);
+            availableWatts = ElectricityMath.afterLoss(availableWatts, ElectricityMath.TRANSFORMER_LOSS * Tuning.conversionLoss());
         }
 
         double demandWatts = 0.0;
@@ -107,9 +112,9 @@ public final class NetworkSolver {
         }
         double suppliedWatts = Math.min(availableWatts, demandWatts);
         double sourceVoltage = primary.voltage();
-        double transmissionVoltage = stepUp ? steppedUpVoltage(sourceVoltage) : sourceVoltage;
+        double transmissionVoltage = stepUp ? steppedUpVoltage(sourceVoltage, transformers.ratio()) : sourceVoltage;
         double current = ElectricityMath.currentForPower(suppliedWatts, transmissionVoltage);
-        double resistance = ElectricityMath.resistanceOhms(wire.ohmsPerBlock(), distanceBlocks);
+        double resistance = ElectricityMath.resistanceOhms(wire.ohmsPerBlock() * Tuning.wireLoss(), distanceBlocks);
         double loss = ElectricityMath.wireLossWatts(current, resistance);
         double arrivedTransmission = ElectricityMath.deliveredVoltage(transmissionVoltage, current, resistance);
         boolean overloaded = current > wire.maxAmps();
@@ -153,10 +158,18 @@ public final class NetworkSolver {
 
     /** Step-up sends AC out at ten times the source voltage, at least 1,000 V and at most 10,000 V. */
     public static double steppedUpVoltage(double sourceVoltage) {
+        return steppedUpVoltage(sourceVoltage, 10);
+    }
+
+    /** A lower tap raises by its own ratio. Only the 1:10 tap lifts a small source to 1,000 V. */
+    public static double steppedUpVoltage(double sourceVoltage, int ratio) {
         if (sourceVoltage <= 0.0) {
             return 0.0;
         }
-        double raised = Math.max(sourceVoltage * 10.0, 1000.0);
+        double raised = sourceVoltage * ratio;
+        if (ratio >= 10) {
+            raised = Math.max(raised, 1000.0);
+        }
         if (sourceVoltage < 10000.0) {
             raised = Math.min(raised, 10000.0);
         }

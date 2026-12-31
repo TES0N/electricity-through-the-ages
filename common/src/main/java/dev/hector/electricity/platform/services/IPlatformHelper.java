@@ -15,4 +15,9 @@ public interface IPlatformHelper {
 
     default void sendElectricityLevel(ServerPlayer player, int level) {
     }
+
+    /** The folder for config files. */
+    default java.nio.file.Path configDir() {
+        return java.nio.file.Path.of("config");
+    }
 }

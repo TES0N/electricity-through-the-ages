@@ -164,7 +164,7 @@ public final class VisualProbe {
     private static final Path GALLERY_SYNC = Path.of("/tmp/eta-gallery");
     private static final String[] GALLERY_CAMERAS = {
             "items", "blocks-near", "blocks-mid", "blocks-far",
-            "cables", "cables-close", "machines", "multiblocks", "station"
+            "cables", "cables-close", "thickness", "machines", "multiblocks", "ghost", "jade", "station"
     };
     private static boolean galleryBuilt;
     private static int galleryWait;
@@ -213,8 +213,17 @@ public final class VisualProbe {
             case "blocks-near" -> look(player, 58.0, 82.5, 50.0, 0.0f, 18.0f);
             case "blocks-mid" -> look(player, 58.0, 82.5, 56.0, 0.0f, 18.0f);
             case "blocks-far" -> look(player, 58.0, 82.5, 62.0, 0.0f, 18.0f);
-            case "cables" -> look(player, 56.5, 81.6, 66.4, 0.0f, 22.0f);
-            case "cables-close" -> look(player, 56.0, 81.4, 67.4, 0.0f, 16.0f);
+            case "cables" -> look(player, 54.5, 81.8, 66.2, 0.0f, 24.0f);
+            case "cables-close" -> look(player, 50.5, 80.6, 68.3, 0.0f, 30.0f);
+            case "thickness" -> look(player, 65.0, 80.6, 68.3, 0.0f, 30.0f);
+            case "ghost" -> {
+                look(player, 72.5, 82.0, 60.5, 0.0f, 22.0f);
+                Multiblocks.inspect(level, new BlockPos(72, 80, 65), "steam_turbine");
+            }
+            case "jade" -> {
+                keepGalleryRunning(level);
+                look(player, 73.5, 80.0, 74.0, 0.0f, 24.0f);
+            }
             case "machines" -> {
                 keepGalleryRunning(level);
                 look(player, 56.0, 82.0, 78.5, 0.0f, 16.0f);
@@ -276,6 +285,50 @@ public final class VisualProbe {
         player.teleportTo(player.level(), x, y, z, java.util.Set.of(), yaw, pitch, true);
     }
 
+    /** Separate wires for the gallery: DC + and -, three-phase with neutral, the three thicknesses, and a warning. */
+    private static void buildWires(ServerLevel level, ServerPlayer player) {
+        var low = dev.hector.electricity.engine.WireGauge.LOW;
+        var medium = dev.hector.electricity.engine.WireGauge.MEDIUM;
+        var high = dev.hector.electricity.engine.WireGauge.HIGH;
+        var plus = dev.hector.electricity.engine.Conductor.DC_POSITIVE;
+        var minus = dev.hector.electricity.engine.Conductor.DC_NEGATIVE;
+        var l1 = dev.hector.electricity.engine.Conductor.LINE_1;
+        var l2 = dev.hector.electricity.engine.Conductor.LINE_2;
+        var l3 = dev.hector.electricity.engine.Conductor.LINE_3;
+        var n = dev.hector.electricity.engine.Conductor.NEUTRAL;
+        // DC: a pile, red + and black - side by side, a lamp.
+        place(level, new BlockPos(48, 80, 70), "voltaic_pile");
+        WiringProbe.run(level, new BlockPos(49, 80, 70), 3, 0, plus, low, 1, minus, low);
+        place(level, new BlockPos(52, 80, 70), "arc_lamp");
+        // Three-phase with neutral: four thin wires in every block.
+        place(level, new BlockPos(54, 80, 70), "alternator");
+        if (level.getBlockEntity(new BlockPos(54, 80, 70)) instanceof dev.hector.electricity.block.ElectricalBlockEntity alternator) {
+            alternator.addFuel(20 * 60 * 20);
+        }
+        WiringProbe.run(level, new BlockPos(55, 80, 70), 4, 0, l1, low, 1, l2, low, 2, l3, low, 3, n, low);
+        place(level, new BlockPos(59, 80, 70), "ac_induction_motor");
+        // Thickness: four thin, two medium, one thick.
+        WiringProbe.run(level, new BlockPos(62, 80, 70), 2, 0, plus, low, 1, minus, low, 2, l1, low, 3, n, low);
+        WiringProbe.run(level, new BlockPos(64, 80, 70), 2, 0, l1, medium, 2, l2, medium);
+        WiringProbe.run(level, new BlockPos(66, 80, 70), 2, 0, l1, high);
+        // Unfinished turbine for the ghost outline, with a stone block in the way.
+        place(level, new BlockPos(72, 80, 65), "steam_turbine");
+        var first = dev.hector.electricity.engine.Structures.layout("steam_turbine").get(0);
+        level.setBlock(new BlockPos(72 + first.dx(), 80 + first.dy(), 65 + first.dz()), Blocks.STONE.defaultBlockState(), 3, 0);
+        // A motor missing L2, for the Jade warning.
+        place(level, new BlockPos(70, 80, 76), "alternator");
+        if (level.getBlockEntity(new BlockPos(70, 80, 76)) instanceof dev.hector.electricity.block.ElectricalBlockEntity source) {
+            source.addFuel(20 * 60 * 20);
+        }
+        WiringProbe.run(level, new BlockPos(71, 80, 76), 2, 0, l1, low, 2, l3, low);
+        place(level, new BlockPos(73, 80, 76), "ac_induction_motor");
+        // Items that unlock part of the advancement tree.
+        for (String id : new String[] {"raw_voltaite", "voltaite_ingot", "voltaic_bench", "dc_positive_wire_lv", "voltaic_pile",
+                "arc_lamp", "dynamo_workbench", "steam_dynamo", "alternator_workbench", "alternator", "ac_line_1_wire_lv"}) {
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(ModContent.ITEMS.get(id)));
+        }
+    }
+
     private static void buildGallery(ServerLevel level, ServerPlayer player) {
         try {
             player.setGameMode(GameType.CREATIVE);
@@ -311,7 +364,8 @@ public final class VisualProbe {
             }
             int blockIndex = 0;
             for (String id : ModContent.BLOCK_IDS) {
-                if (dev.hector.electricity.cable.CablePorts.isLegacyCable(id)) {
+                if (dev.hector.electricity.cable.CablePorts.isLegacyCable(id) || id.equals("wire_bundle")
+                        || ModContent.BLOCKS.get(id) instanceof dev.hector.electricity.block.CableBlock) {
                     continue;
                 }
                 int column = blockIndex % 10;
@@ -319,14 +373,7 @@ public final class VisualProbe {
                 place(level, new BlockPos(48 + column * 2, 80, 52 + row * 2), id);
                 blockIndex++;
             }
-            placeCableRun(level, new BlockPos(48, 80, 70), "dc_cable", 4, true);
-            placeCableRun(level, new BlockPos(54, 80, 70), "ac_single_phase_cable", 4, false);
-            placeCableRun(level, new BlockPos(60, 80, 70), "ac_three_phase_cable", 4, false);
-            place(level, new BlockPos(66, 80, 70), "dc_cable");
-            place(level, new BlockPos(67, 80, 70), "ac_three_phase_cable");
-            place(level, new BlockPos(48, 80, 72), "voltaic_pile");
-            place(level, new BlockPos(49, 80, 72), "dc_cable");
-            place(level, new BlockPos(50, 80, 72), "arc_lamp");
+            buildWires(level, player);
             place(level, new BlockPos(50, 80, 74), "voltaic_bench");
             place(level, new BlockPos(52, 80, 76), "steam_dynamo");
             place(level, new BlockPos(54, 80, 76), "alternator");

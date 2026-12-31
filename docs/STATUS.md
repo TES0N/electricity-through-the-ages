@@ -1,3 +1,12 @@
+# Version 0.7.0 status
+
+Checked on 31 December 2026 against Minecraft 26.4.1 and Java 25.
+
+- Separate DC (+/−) and AC (L1, L2, L3, N) wires, several per block in lanes, with thin, medium, and thick gauges rated by voltage. 0.6.0 cables load as legacy bundled cables.
+- New phase converter, isolation transformer, and DC-DC converter; step-up transformer taps.
+- Station screen with recipe cards, search, and an All/Have filter; ghost outlines for incomplete multiblocks; advancement tab; config file; optional JEI and Jade support on Fabric and NeoForge.
+- Dedicated servers on Fabric, NeoForge, and Forge passed all 323 built-in checks each, including loading a 0.6.0 world. With JEI and Jade installed, Fabric and NeoForge passed all 83 checks.
+
 # Version 0.6.0 status
 
 Checked on 25 December 2026 against Minecraft 26.4.1 and Java 25. Fabric, NeoForge, and Forge build, and the engine unit tests pass (including the shared multiblock layouts in `StructuresTest`). Each loader ran `tools/server_test.py` on a production dedicated server as for 0.5.0, now with a check that builds every multiblock in its 3D guide's order for each of the six controllers. The Fabric and NeoForge dev clients ran off-screen under Xvfb with software OpenGL: they opened the new handbook and every build guide, checked all 32 multiblock block models load, confirmed every station and machine screen registered, and saved screenshots. The Forge dev client does not start in this workspace (a module conflict in the dev run, not in the jar), so the Forge client fix for frozen client registries is the same as the verified NeoForge one but was not seen running.

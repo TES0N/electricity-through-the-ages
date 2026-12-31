@@ -8,7 +8,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "electricity_through_the_ages:ac_single_phase_cable"
+          "name": "electricity_through_the_ages:ac_line_1_wire_lv"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "electricity_through_the_ages:ac_neutral_wire_lv"
         }
       ],
       "rolls": 1

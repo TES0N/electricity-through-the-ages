@@ -62,12 +62,20 @@ class ProgressionTest {
         assertTrue(all.contains("ore crusher"));
         assertTrue(all.contains("engineer's hammer"));
         assertTrue(all.contains("Steam Turbine multiblock, 3 by 2 by 2"));
-        assertTrue(all.contains("DC cable has two conductors"));
-        assertTrue(all.contains("AC single-phase cable"));
-        assertTrue(all.contains("AC three-phase cable"));
-        assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals("dc_cable")));
-        assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals("ac_single_phase_cable")));
-        assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals("ac_three_phase_cable")));
+        assertTrue(all.contains("DC needs two wires: red positive (+) and black negative (-)"));
+        assertTrue(all.contains("Single-phase AC needs a line"));
+        assertTrue(all.contains("Three-phase AC needs L1, L2, and L3"));
+        assertTrue(all.contains("Four wires fit in one block"));
+        for (String conductor : new String[] {"dc_positive", "dc_negative", "ac_line_1", "ac_line_2", "ac_line_3", "ac_neutral"}) {
+            for (String gauge : new String[] {"lv", "mv", "hv"}) {
+                String id = conductor + "_wire_" + gauge;
+                assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals(id)), id);
+            }
+        }
+        for (String machine : new String[] {"phase_converter", "isolation_transformer", "dc_dc_converter", "rectifier", "inverter", "step_up_transformer"}) {
+            assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.resultId().equals(machine)), machine);
+        }
+        assertTrue(RecipeCatalog.RECIPES.stream().noneMatch(recipe -> recipe.resultId().equals("dc_cable")), "legacy cables are no longer made");
         assertTrue(RecipeCatalog.RECIPES.stream().noneMatch(recipe -> recipe.resultId().equals("copper_wire_block")));
         assertTrue(pages.stream().anyMatch(page -> page.section().equals("Multiblocks") && !page.diagram().isEmpty()));
         assertTrue(RecipeCatalog.RECIPES.stream().anyMatch(recipe -> recipe.id().equals("electrician_handbook")

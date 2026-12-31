@@ -66,18 +66,36 @@ public final class Handbook {
                 "Match the machine to DC or AC. The wrong type makes it stop or run badly.",
                 "Too little voltage makes a machine slow. Too much voltage can damage it.",
                 "Do not exceed a wire's current rating. An overloaded network stops until you remove some load.",
-                "Use the cable that matches the machine port. DC, single-phase, and three-phase cables never join each other.",
+                "Run every wire a machine needs: positive and negative for DC, a line and the neutral for single-phase, three lines for three-phase.",
                 "A transformer is for AC only. Use a rectifier to turn AC into DC, and an inverter to turn DC into AC.",
                 "Conversion loses about 8 percent of the power."
         )));
-        pages.add(new Page("Cables and phases", List.of(
-                "DC cable has two conductors, positive and negative. Use it for piles, batteries, dynamos, and DC machines.",
-                "AC single-phase cable is the household cable. Street lights and most single-phase machines use it.",
-                "AC three-phase cable has three conductors. Alternators, industrial generators, and transmission lines use it.",
-                "Tesla and Westinghouse made three-phase practical. A step-down transformer or AC distribution panel steps three-phase down to single-phase for homes.",
-                "A rectifier turns single-phase AC into DC. An inverter turns DC into single-phase AC. An HVDC converter bridges three-phase and DC.",
-                "A newly placed cable is a straight run. It opens another side only when a matching cable or machine port touches that side."
+        pages.add(new Page("Wires and polarity", List.of(
+                "Every conductor is its own wire. A circuit only closes when all of its wires reach the machine.",
+                "DC needs two wires: red positive (+) and black negative (-). A DC machine with only one of them gets no power.",
+                "Single-phase AC needs a line (brown L1, black L2, or grey L3) and the blue neutral (N). Two lines without the neutral also work, line to line.",
+                "Three-phase AC needs L1, L2, and L3. With the neutral it runs as wye (star), without it as delta. With one line missing it runs on two phases at reduced power.",
+                "Several wires share one block. Each wire joins only the same wire in the same lane of the next block, so wires side by side never short.",
+                "Right-click with a wire to add it. Wire cutters, or sneaking with an empty hand, take one wire back out. Breaking the block drops them all.",
+                "Old cables from 0.6 still work as legacy bundled cables. Breaking one gives back the separate wires."
         )));
+        pages.add(new Page("Wire thickness", List.of(
+                "Thicker insulation stands more voltage, so thicker wire takes more room.",
+                "Low voltage, up to 1,000 V: thin. Four wires fit in one block. From the first sources and DC age.",
+                "Medium voltage, up to 5,000 V: thicker. Two fit in one block. From the AC age, for generator and factory lines.",
+                "High voltage, over 5,000 V: the thickest. One fills a block. From the conversion age, for step-up transmission and HVDC.",
+                "A wire on a line above its rating fails, and its network stops until you swap in thicker wire.",
+                "Thicker wire also carries more current and loses less power over distance."
+        )));
+        pages.add(new Page("Power conversion", List.of(
+                "Step-up transformer, three-phase: raises the line voltage. The engineer's hammer picks 1:2, 1:5, or 1:10. Higher ratios lose less over distance but need thicker wire.",
+                "Step-down transformer and AC distribution panel: three-phase down to single-phase for homes.",
+                "Isolation transformer, single-phase: a 1:1 transformer that feeds single-phase machines from one line and the neutral.",
+                "Phase converter: makes three-phase from single-phase, so three-phase motors run on an inverter or single-phase supply.",
+                "Rectifier: single-phase AC to DC. Inverter: DC to single-phase AC. Rotary converter: either way, less efficiently.",
+                "DC-DC converter: holds DC at 12, 24, 48, 120, or 240 V. The engineer's hammer picks the voltage.",
+                "HVDC converter: bridges a three-phase line and DC. Each conversion loses about 8 percent."
+        ), "Generators & Power", "step_up_transformer", List.of()));
         pages.add(new Page("Voltage levels", List.of(
                 "Low voltage: up to 120 V. Piles, batteries, lamps, motors, household machines.",
                 "Medium voltage: about 1,000 V. Local AC distribution and factory lines.",
@@ -111,7 +129,7 @@ public final class Handbook {
                 "Machines share the power. If each one gets less than half of what it needs, they all stop with Not enough power."
         ), "Generators & Power", "electric_furnace", List.of()));
         pages.add(new Page("Switches, fuses, and breakers", List.of(
-                "Put these in line with the cable, so that all the power passes through them.",
+                "Put these in line with the wires, so that all the power passes through them.",
                 "Knife switch, DC: right-click to open or close it.",
                 "Simple fuse, DC: blows above " + (int) Protection.ratedAmps("simple_fuse") + " A. Early fuse, DC: blows above " + (int) Protection.ratedAmps("early_fuse") + " A.",
                 "Repair a blown fuse by right-clicking it with copper wire.",
@@ -229,7 +247,7 @@ public final class Handbook {
             return "Ore & Crafting";
         }
         if (title.contains("Batter") || title.contains("generator") || title.contains("Nuclear") || title.contains("nuclear")
-                || title.contains("Cables") || title.contains("phases")) {
+                || title.contains("Wires") || title.contains("Wire thickness")) {
             return "Generators & Power";
         }
         return "Progression";
@@ -248,8 +266,11 @@ public final class Handbook {
         if (title.contains("ore") || title.contains("mineral")) {
             return "raw_voltaite";
         }
-        if (title.contains("Cables") || title.contains("phases")) {
-            return "dc_cable";
+        if (title.contains("Wire thickness")) {
+            return "ac_line_1_wire_hv";
+        }
+        if (title.contains("Wires")) {
+            return "dc_positive_wire_lv";
         }
         if (title.contains("Batter")) {
             return "lead_acid_battery";

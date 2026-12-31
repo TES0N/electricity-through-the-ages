@@ -9,6 +9,7 @@ public final class CommonClass {
 
     public static void init() {
         ModContent.create();
+        dev.hector.electricity.config.ElectricityConfig.load();
         Constants.LOG.info(
                 "{} ready on {} ({})",
                 Constants.MOD_NAME,

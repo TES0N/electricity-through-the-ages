@@ -189,6 +189,12 @@ public class ElectricalBlock extends Block implements EntityBlock, WorldlyContai
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hitResult) {
+        if (stack.is(item -> item.is(ModContent.id("engineers_hammer"))) && dev.hector.electricity.engine.Taps.hasTaps(machineId)) {
+            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ElectricalBlockEntity electrical) {
+                player.sendSystemMessage(Component.literal(getName().getString() + " set to " + electrical.cycleTap() + "."));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (stack.is(item -> item.is(ModContent.id("engineers_hammer"))) && Multiblocks.isController(machineId)) {
             if (!level.isClientSide()) {
                 Multiblocks.refresh(level, pos, machineId, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);

@@ -1,0 +1,56 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:ac_line_3_wire_lv"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.three_phase.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.three_phase.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "electricity_through_the_ages:progress/alternator",
+  "criteria": {
+    "has_ac_line_1_wire_lv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:ac_line_1_wire_lv"
+          }
+        ]
+      }
+    },
+    "has_ac_line_2_wire_lv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:ac_line_2_wire_lv"
+          }
+        ]
+      }
+    },
+    "has_ac_line_3_wire_lv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:ac_line_3_wire_lv"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ac_line_1_wire_lv",
+      "has_ac_line_2_wire_lv",
+      "has_ac_line_3_wire_lv"
+    ]
+  ]
+}

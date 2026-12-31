@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:dynamo_workbench"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.dynamo_workbench.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.dynamo_workbench.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "electricity_through_the_ages:progress/voltaic_bench",
+  "criteria": {
+    "has_dynamo_workbench": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:dynamo_workbench"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_dynamo_workbench"
+    ]
+  ]
+}

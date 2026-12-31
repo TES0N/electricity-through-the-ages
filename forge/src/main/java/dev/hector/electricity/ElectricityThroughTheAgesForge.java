@@ -38,7 +38,7 @@ public final class ElectricityThroughTheAgesForge {
                 return ModContent.ITEMS.get(name);
             });
         }
-        for (String name : ModContent.BLOCK_IDS) {
+        for (String name : ModContent.BLOCK_ITEM_IDS) {
             items.register(name, () -> {
                 ModContent.create();
                 return ModContent.ITEMS.get(name);
@@ -61,6 +61,13 @@ public final class ElectricityThroughTheAgesForge {
                 () -> {
                     ModContent.create();
                     return new BlockEntityType<>(ElectricalBlockEntity::new, ModContent.electricalBlocks());
+                }
+        );
+        RegistryObject<BlockEntityType<dev.hector.electricity.wire.WireBundleBlockEntity>> wires = blockEntities.register(
+                "wire_bundle",
+                () -> {
+                    ModContent.create();
+                    return new BlockEntityType<>(dev.hector.electricity.wire.WireBundleBlockEntity::new, ModContent.wireBlocks());
                 }
         );
         tabs.register("main", () -> {
@@ -89,8 +96,10 @@ public final class ElectricityThroughTheAgesForge {
         net.minecraftforge.event.server.ServerStartedEvent.BUS.addListener(event -> EndToEndProbe.onStarted(event.getServer()));
         net.minecraftforge.event.server.ServerStartedEvent.BUS.addListener(event -> VisualProbe.onStarted(event.getServer()));
         net.minecraftforge.event.TickEvent.ServerTickEvent.Post.BUS.addListener(event -> EndToEndProbe.onTick(event.server()));
+        net.minecraftforge.event.TickEvent.ServerTickEvent.Post.BUS.addListener(event -> dev.hector.electricity.multiblock.GhostOutline.tick(event.server()));
         net.minecraftforge.event.TickEvent.ServerTickEvent.Post.BUS.addListener(event -> VisualProbe.onTick(event.server()));
         FMLCommonSetupEvent.getBus(modBus).addListener(event -> ModContent.bindElectricalType(electrical.get()));
+        FMLCommonSetupEvent.getBus(modBus).addListener(event -> ModContent.bindWireType(wires.get()));
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             dev.hector.electricity.client.ForgeClient.init(modBus);

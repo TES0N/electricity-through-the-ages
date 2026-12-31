@@ -52,20 +52,30 @@ public final class ModContent {
             "rectifier", "inverter", "rotary_converter", "universal_motor", "charging_station",
             "voltage_regulator", "surge_protector", "grid_controller", "hvdc_converter", "sensor",
             "wireless_charging_pad", "nuclear_reactor",
+            "phase_converter", "isolation_transformer", "dc_dc_converter", "wire_bundle",
             "steel_machine_casing", "copper_coil_block", "boiler_firebox", "exhaust_stack",
             "radiator_vent", "exhaust_pipe", "engine_block", "steel_tower_post"
     );
 
-    public static final List<String> ITEM_IDS = List.of(
+    /** Blocks that have an item. The wire space is placed by the wire items instead. */
+    public static final List<String> BLOCK_ITEM_IDS = BLOCK_IDS.stream().filter(id -> !id.equals("wire_bundle")).toList();
+
+    public static final List<String> ITEM_IDS = withWires(List.of(
             "raw_voltaite", "voltaite_dust", "voltaite_ingot", "voltaite_plate", "copper_plate", "iron_plate",
             "copper_wire", "voltaite_wire", "insulated_copper_wire", "rubber_insulated_wire",
             "rubber", "lead_ingot", "copper_coil", "magnet", "electromagnet",
             "diode", "transistor", "circuit_board", "engineers_hammer", "wire_cutters",
             "multimeter", "electrician_handbook", "nuclear_control_rod", "portable_battery"
-    );
+    ));
+
+    private static List<String> withWires(List<String> items) {
+        List<String> all = new ArrayList<>(items);
+        all.addAll(dev.hector.electricity.wire.WireIds.ALL);
+        return List.copyOf(all);
+    }
 
     /** Creative tab order: ores, tools, metal parts, stations, batteries, generators, distribution, machines. */
-    public static final List<String> TAB_ORDER = List.of(
+    private static final List<String> TAB_SPEC = List.of(
             "voltaite_ore", "deepslate_voltaite_ore", "raw_voltaite", "raw_voltaite_block", "voltaite_dust",
             "voltaite_ingot", "voltaite_block",
             "engineers_hammer", "wire_cutters", "electrician_handbook", "multimeter", "portable_battery",
@@ -82,10 +92,11 @@ public final class ModContent {
             "early_gas_generator", "gas_engine_generator", "modern_gas_generator",
             "early_combustion_generator", "diesel_generator", "modern_combustion_generator",
             "gas_turbine", "combined_cycle_turbine", "alternator",
-            "dc_cable", "ac_single_phase_cable", "ac_three_phase_cable",
+            "@wires",
             "transmission_pylon", "knife_switch", "simple_fuse", "early_fuse",
             "dc_distribution_box", "ac_distribution_panel", "circuit_breaker",
-            "step_up_transformer", "step_down_transformer", "rectifier", "inverter", "rotary_converter",
+            "step_up_transformer", "step_down_transformer", "isolation_transformer", "rectifier", "inverter", "rotary_converter",
+            "phase_converter", "dc_dc_converter",
             "voltage_regulator", "surge_protector", "grid_controller", "hvdc_converter",
             "arc_lamp", "electric_bell", "street_light", "dc_motor", "ac_induction_motor", "universal_motor",
             "electric_furnace", "ore_crusher", "charging_station", "sensor", "wireless_charging_pad", "nuclear_reactor",
@@ -93,9 +104,15 @@ public final class ModContent {
             "radiator_vent", "exhaust_pipe", "engine_block", "steel_tower_post"
     );
 
+    /** Creative tab order; the "@wires" slot expands to every separate wire. */
+    public static final List<String> TAB_ORDER = TAB_SPEC.stream()
+            .flatMap(id -> id.equals("@wires") ? dev.hector.electricity.wire.WireIds.ALL.stream() : java.util.stream.Stream.of(id))
+            .toList();
+
     public static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
     public static final Map<String, Item> ITEMS = new LinkedHashMap<>();
     public static BlockEntityType<dev.hector.electricity.block.ElectricalBlockEntity> ELECTRICAL_ENTITY;
+    public static BlockEntityType<dev.hector.electricity.wire.WireBundleBlockEntity> WIRE_ENTITY;
     public static CreativeModeTab TAB;
 
     private ModContent() {
@@ -115,7 +132,7 @@ public final class ModContent {
         for (String itemId : ITEM_IDS) {
             ITEMS.put(itemId, createItem(itemId));
         }
-        for (String blockId : BLOCK_IDS) {
+        for (String blockId : BLOCK_ITEM_IDS) {
             ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(blockId));
             Item.Properties itemProperties = new Item.Properties().setId(key).useBlockDescriptionPrefix();
             if (dev.hector.electricity.cable.CablePorts.kindOfCable(blockId) != null) {
@@ -132,6 +149,14 @@ public final class ModContent {
                 ITEMS.put(blockId, new BlockItem(BLOCKS.get(blockId), itemProperties));
             }
         }
+    }
+
+    public static void bindWireType(BlockEntityType<dev.hector.electricity.wire.WireBundleBlockEntity> type) {
+        WIRE_ENTITY = type;
+    }
+
+    public static Set<Block> wireBlocks() {
+        return Set.of(BLOCKS.get("wire_bundle"));
     }
 
     public static void bindElectricalType(BlockEntityType<dev.hector.electricity.block.ElectricalBlockEntity> type) {
@@ -206,6 +231,9 @@ public final class ModContent {
         if (blockId.endsWith("bench") || blockId.equals("modern_electrical_station") || blockId.equals("voltaic_bench")) {
             return new StationBlock(properties.sound(BlockSoundSets.WOOD).noOcclusion(), blockId, stationName(blockId), tierOf(blockId));
         }
+        if (blockId.equals("wire_bundle")) {
+            return new dev.hector.electricity.wire.WireBundleBlock(properties.noOcclusion().dynamicShape().noCollision().strength(0.3f).mapColor(MapColor.METAL));
+        }
         if (blockId.equals("voltaite_block") || blockId.equals("raw_voltaite_block")) {
             return new Block(properties.mapColor(MapColor.COLOR_GREEN));
         }
@@ -259,6 +287,10 @@ public final class ModContent {
     private static Item createItem(String itemId) {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(itemId));
         Item.Properties properties = new Item.Properties().setId(key);
+        dev.hector.electricity.engine.WireLanes.Wire wire = dev.hector.electricity.wire.WireIds.parse(itemId);
+        if (wire != null) {
+            return new dev.hector.electricity.wire.WireItem(properties, wire.conductor(), wire.gauge());
+        }
         if (itemId.equals("electrician_handbook")) {
             return new HandbookItem(properties.stacksTo(1));
         }

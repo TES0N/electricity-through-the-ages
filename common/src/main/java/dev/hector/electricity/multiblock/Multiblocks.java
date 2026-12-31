@@ -110,7 +110,9 @@ public final class Multiblocks {
         if (missing.isEmpty()) {
             return pretty(controllerId) + " is assembled.";
         }
-        return pretty(controllerId) + " is incomplete. Missing " + missing + ".";
+        String ghosts = level instanceof net.minecraft.server.level.ServerLevel serverLevel
+                ? GhostOutline.show(serverLevel, controller, controllerId).message() : "";
+        return pretty(controllerId) + " is incomplete. Missing " + missing + "." + ghosts;
     }
 
     public static String inspectClicked(Level level, BlockPos pos) {
@@ -158,7 +160,7 @@ public final class Multiblocks {
         return state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT);
     }
 
-    private static boolean matches(BlockState state, String blockId) {
+    static boolean matches(BlockState state, String blockId) {
         Block block = ModContent.BLOCKS.get(blockId);
         return block != null && state.is(block);
     }

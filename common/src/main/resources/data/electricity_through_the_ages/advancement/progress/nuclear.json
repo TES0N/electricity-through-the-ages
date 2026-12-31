@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:nuclear_reactor"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.nuclear.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.nuclear.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "electricity_through_the_ages:progress/modern_station",
+  "criteria": {
+    "has_nuclear_reactor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:nuclear_reactor"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_nuclear_reactor"
+    ]
+  ]
+}

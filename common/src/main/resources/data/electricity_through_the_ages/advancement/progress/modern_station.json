@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:modern_electrical_station"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.modern_station.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.modern_station.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "electricity_through_the_ages:progress/converter_workbench",
+  "criteria": {
+    "has_modern_electrical_station": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:modern_electrical_station"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_modern_electrical_station"
+    ]
+  ]
+}

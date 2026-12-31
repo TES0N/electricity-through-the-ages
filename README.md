@@ -16,9 +16,9 @@ Download the jar for your loader from the [Releases](https://github.com/TES0N/el
 
 | Loader | File |
 | --- | --- |
-| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.6.0.jar` (also needs Fabric API) |
-| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.6.0.jar` |
-| Forge | `electricity_through_the_ages-forge-26.4.1-0.6.0.jar` |
+| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.7.0.jar` (also needs Fabric API) |
+| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.7.0.jar` |
+| Forge | `electricity_through_the_ages-forge-26.4.1-0.7.0.jar` |
 
 Quilt is not supported on Minecraft 26.4.1 right now.
 
@@ -43,14 +43,14 @@ flowchart LR
 
 ## Quick survival progression
 
-1. **Handbook:** Craft the **Electrician's Handbook** from a book, a copper ingot, and paper. It has a chapter sidebar, search, a progress ladder through the five tiers, recipe cards, an ore depth chart, basic electricity training, batteries, generators, and the three cable types.
+1. **Handbook:** Craft the **Electrician's Handbook** from a book, a copper ingot, and paper. It has a chapter sidebar, search, a progress ladder through the five tiers, recipe cards, an ore depth chart, basic electricity training, batteries, generators, wiring (separate DC and AC conductors, wire thickness, and converters), and an advancement tab that follows the tiers.
 
    ![Electrician's Handbook](docs/images/handbook.png)
 2. **Ore:** Mine **Voltaite ore** or **Deepslate Voltaite ore** with an iron pickaxe to get Raw Voltaite (Silk Touch drops the ore block).
 3. **Smelting or crushing:** Smelt or blast the ore, raw ore, or dust into Voltaite ingots, or run it through a powered **Ore Crusher** for double output (1 raw ore → 2 dust → 2 ingots).
 4. **Plates and wires:** Early on, use the **Engineer's Hammer** (1 ingot → 1 plate) and **Wire Cutters** (1 plate → 2 wires).
 5. **Voltaic Bench:** Upgrade to the **Voltaic Bench** for better yields (1 ingot → 2 plates, 1 plate → 3 wires).
-6. **Power:** Build batteries, generators, and the matching cable, then use transformers to step AC voltage up for long-distance lines and back down for your machines. Right-click a machine, or use the multimeter, to read the circuit.
+6. **Power:** Build batteries, generators, and the matching wires (red + and black − for DC; L1, L2, L3, and neutral for AC), then use transformers to step AC voltage up for long-distance lines and back down for your machines. Right-click a machine, or use the multimeter, to read the circuit.
 7. **Multiblocks:** Later machines such as the steam turbine, diesel and gas generators, and the industrial wind turbine are built from the layouts in the handbook. Each one has a 3D build guide that drops the blocks in layer by layer: click **Show me how to build** on its handbook page, or press **G** over the block in your inventory. Early machines stay single blocks.
 
    ![3D build guide](docs/images/build-guide.gif)
@@ -78,19 +78,49 @@ All blocks and items appear in the **Electricity Through the Ages** Creative tab
 - Generators hum, whir, chuff, chug, or whine while they run, and converters and alternators spark now and then.
 - The electric bell rings like a real electric bell, breakers clack when they trip, fuses spark when they blow, and the hand crank ratchets when you turn it. Every sound has a subtitle.
 
-## Cables
+## Wires
 
-The mod uses three cables that never join each other:
+Since 0.7.0 every conductor is its own small, color-coded wire, so you plan and manage your cable runs:
 
-| Cable | Use |
+| Circuit | Wires |
 | --- | --- |
-| **DC cable** | Piles, batteries, dynamos, and DC machines |
-| **AC single-phase cable** | Street lights and household loads, after a step-down transformer, distribution panel, or inverter |
-| **AC three-phase cable** | Alternators, industrial generators, and transmission |
+| **DC** | red **+** and black **−**; a DC machine needs both |
+| **Single-phase AC** | one line (brown **L1**, black-with-white-stripe **L2**, or grey **L3**) plus the blue **neutral N**, or two lines (line to line) |
+| **Three-phase AC** | **L1 + L2 + L3**; with the neutral it runs as wye, without it as delta. A missing line runs the machine on two phases at reduced power; with one line it does not run |
 
-A newly placed cable is a straight run along the facing direction. It opens another side only when a matching cable or machine port touches that side, and power flows only on those real connections. A rectifier or inverter bridges AC and DC.
+Several wires share one block, and each joins only the same wire in the same lane of the next block, so wires side by side never short. Right-click with a wire to add it; wire cutters, or sneaking with an empty hand, take one back out.
 
-Worlds saved with older wire migrate on load: copper, insulated, rubber, and voltaite wire become DC cable, and high-voltage cable becomes three-phase cable. A legacy run that only touches single-phase ports becomes single-phase cable.
+Thickness follows voltage:
+
+| Wire | Rated up to | Per block |
+| --- | --- | --- |
+| Thin (LV) | 1,000 V | 4 |
+| Medium (MV) | 5,000 V | 2 |
+| Thick (HV) | above 5,000 V | 1 |
+
+A wire too thin for its line shows **Insulation failure** and carries nothing.
+
+### Power conversion
+
+- **Step-up transformer** with taps 1:2, 1:5, or 1:10 (right-click with the engineer's hammer to change), and the **step-down transformer**.
+- **Phase converter**: single-phase to three-phase.
+- **Isolation transformer**: 1:1 single-phase, keeps a branch separate.
+- **DC-DC converter** (buck/boost): 12, 24, 48, 120, or 240 V (hammer to change).
+- **Rectifier**, **inverter**, and **rotary converter** bridge AC and DC.
+
+A diagram of the wires and converters is in [docs/images/wiring-0.7.0.excalidraw](docs/images/wiring-0.7.0.excalidraw).
+
+### Older worlds
+
+Cables from 0.6.0 stay in place as **legacy bundled cables** that carry all of their circuit's wires and connect to the new wires. They no longer have recipes, and breaking one gives back the separate thin wires.
+
+## Optional JEI and Jade support
+
+On Fabric and NeoForge, **JEI** shows each crafting station's recipes, multiblock block counts, and wire info pages, and **Jade** shows machine status, missing-wire warnings, tap settings, and the wires in a wire block. Both are optional. JEI and Jade have no Forge builds for Minecraft 26.4.1, and EMI and WTHIT have no 26.4.1 builds yet.
+
+## Config
+
+`config/electricity_through_the_ages.properties` is written on first start. It sets the electricity level each tier needs and multipliers for wire loss, conversion loss, and points earned. The defaults match 0.6.0.
 
 ## Feedback, bug reports, and ideas
 

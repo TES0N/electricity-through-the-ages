@@ -2,9 +2,9 @@ package dev.hector.electricity.cable;
 
 /** The three cable systems. A cable carries only its own kind. */
 public enum CableKind {
-    DC("DC cable", "Two-conductor DC cable, positive and negative. For batteries, dynamos, and DC machines."),
-    SINGLE_PHASE("AC single-phase cable", "Household AC cable. Most single-phase machines use this after a transformer or inverter."),
-    THREE_PHASE("AC three-phase cable", "Three-conductor AC cable for alternators, industrial generators, and transmission.");
+    DC("Legacy DC cable", "Bundled positive and negative from 0.6. Still works. Replace it with separate + and - wires."),
+    SINGLE_PHASE("Legacy AC single-phase cable", "Bundled line and neutral from 0.6. Still works. Replace it with separate L and N wires."),
+    THREE_PHASE("Legacy AC three-phase cable", "Bundled L1, L2, and L3 from 0.6. Still works. Replace it with separate phase wires.");
 
     private final String title;
     private final String tooltip;
@@ -20,5 +20,13 @@ public enum CableKind {
 
     public String tooltip() {
         return tooltip;
+    }
+
+    public dev.hector.electricity.engine.Circuits.Kind circuit() {
+        return switch (this) {
+            case DC -> dev.hector.electricity.engine.Circuits.Kind.DC;
+            case SINGLE_PHASE -> dev.hector.electricity.engine.Circuits.Kind.SINGLE_PHASE;
+            case THREE_PHASE -> dev.hector.electricity.engine.Circuits.Kind.THREE_PHASE;
+        };
     }
 }

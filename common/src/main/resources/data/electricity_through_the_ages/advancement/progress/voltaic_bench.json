@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:voltaic_bench"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.voltaic_bench.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.voltaic_bench.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "electricity_through_the_ages:progress/voltaite_ingot",
+  "criteria": {
+    "has_voltaic_bench": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:voltaic_bench"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_voltaic_bench"
+    ]
+  ]
+}

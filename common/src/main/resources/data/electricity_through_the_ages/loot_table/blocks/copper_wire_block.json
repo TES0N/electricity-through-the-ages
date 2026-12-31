@@ -8,11 +8,23 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "electricity_through_the_ages:dc_cable"
+          "name": "electricity_through_the_ages:dc_positive_wire_lv"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "electricity_through_the_ages:dc_negative_wire_lv"
         }
       ],
       "rolls": 1
     }
   ],
-  "random_sequence": "electricity_through_the_ages:blocks/copper_wire_block"
+  "random_sequence": "electricity_through_the_ages:blocks/dc_cable"
 }

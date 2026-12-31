@@ -44,7 +44,7 @@ public enum Tier {
     }
 
     public int requiredLevel() {
-        return requiredLevel;
+        return Tuning.gate(this);
     }
 
     public Tier previous() {

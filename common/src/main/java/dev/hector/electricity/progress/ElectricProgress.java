@@ -26,6 +26,7 @@ public final class ElectricProgress {
     }
 
     public static void add(ServerLevel level, ServerPlayer player, int points, String milestone) {
+        points = dev.hector.electricity.engine.Tuning.points(points);
         ProgressData data = data(level);
         int before = level(player);
         data.ledger.add(player.getUUID(), points, milestone);
@@ -35,6 +36,7 @@ public final class ElectricProgress {
 
     /** Points for something that counts only the first time, such as placing a kind of block. */
     public static void addOnce(ServerLevel level, ServerPlayer player, int points, String milestone) {
+        points = dev.hector.electricity.engine.Tuning.points(points);
         ProgressData data = data(level);
         int before = level(player);
         if (data.ledger.addOnce(player.getUUID(), points, milestone)) {

@@ -114,9 +114,6 @@ public final class RecipeCatalog {
         recipes.add(recipe("ore_crusher", "ore_crusher", 1, "Voltaic Bench", Tier.FIRST_SOURCES,
                 List.of(Ingredient.item("iron_plate", 2), Ingredient.item("copper_coil", 1), Ingredient.item("voltaite_plate", 1)),
                 "Needs DC power. One raw voltaite or ore becomes two dust."));
-        recipes.add(recipe("dc_cable", "dc_cable", 4, "Voltaic Bench", Tier.FIRST_SOURCES,
-                List.of(Ingredient.item("copper_wire", 2), Ingredient.item("minecraft:paper", 1)),
-                "Two-conductor DC cable, positive and negative. Four cables from two copper wires."));
 
         recipes.add(recipe("dynamo_workbench", "dynamo_workbench", 1, "Voltaic Bench", Tier.EARLY_DC,
                 List.of(Ingredient.item("voltaic_bench", 1), Ingredient.item("copper_coil", 2), Ingredient.item("iron_plate", 2), Ingredient.item("voltaite_plate", 1)),
@@ -149,9 +146,6 @@ public final class RecipeCatalog {
                 List.of(Ingredient.item("insulated_copper_wire", 4), Ingredient.item("copper_plate", 2), Ingredient.item("knife_switch", 1)), ""));
         recipes.add(recipe("early_fuse", "early_fuse", 1, "Dynamo Workbench", Tier.EARLY_DC,
                 List.of(Ingredient.item("copper_wire", 1), Ingredient.item("minecraft:glass", 1), Ingredient.item("minecraft:redstone", 1)), ""));
-        recipes.add(recipe("dc_cable_rubber", "dc_cable", 6, "Dynamo Workbench", Tier.EARLY_DC,
-                List.of(Ingredient.item("rubber_insulated_wire", 2), Ingredient.item("copper_wire", 1)),
-                "Rubber-jacketed DC cable. Same DC cable, made in a longer run."));
 
         recipes.add(recipe("alternator_workbench", "alternator_workbench", 1, "Dynamo Workbench", Tier.AC_POWER,
                 List.of(Ingredient.item("dynamo_workbench", 1), Ingredient.item("copper_coil", 2), Ingredient.item("electromagnet", 1), Ingredient.item("voltaite_plate", 2)),
@@ -182,7 +176,8 @@ public final class RecipeCatalog {
                 List.of(Ingredient.item("lead_acid_battery", 1), Ingredient.item("minecraft:iron_ingot", 3), Ingredient.tag("c:ingots/nickel", 1), Ingredient.item("voltaite_plate", 1)),
                 "Requires the lead-acid battery. If no mod adds nickel, three extra iron ingots are accepted by the station."));
         recipes.add(recipe("step_up_transformer", "step_up_transformer", 1, "Alternator Workbench", Tier.AC_POWER,
-                List.of(Ingredient.item("copper_coil", 4), Ingredient.item("iron_plate", 3), Ingredient.item("voltaite_plate", 1)), ""));
+                List.of(Ingredient.item("copper_coil", 4), Ingredient.item("iron_plate", 3), Ingredient.item("voltaite_plate", 1)),
+                "Right-click it with the engineer's hammer to pick the ratio: 1:2, 1:5, or 1:10."));
         recipes.add(alt("step_up_transformer_alternate", "step_up_transformer", 1, "Alternator Workbench", Tier.AC_POWER,
                 List.of(Ingredient.item("copper_coil", 4), Ingredient.item("iron_plate", 3), Ingredient.tag("c:plates/nickel", 2)),
                 "Alternate: two nickel plates instead of one voltaite plate."));
@@ -190,12 +185,6 @@ public final class RecipeCatalog {
                 List.of(Ingredient.item("copper_coil", 3), Ingredient.item("iron_plate", 3), Ingredient.item("voltaite_plate", 1), Ingredient.item("minecraft:redstone", 1)), ""));
         recipes.add(recipe("transmission_pylon", "transmission_pylon", 2, "Alternator Workbench", Tier.AC_POWER,
                 List.of(Ingredient.item("minecraft:iron_ingot", 4), Ingredient.item("minecraft:glass", 2), Ingredient.item("rubber_insulated_wire", 1)), ""));
-        recipes.add(recipe("ac_single_phase_cable", "ac_single_phase_cable", 4, "Alternator Workbench", Tier.AC_POWER,
-                List.of(Ingredient.item("insulated_copper_wire", 2), Ingredient.item("rubber", 1)),
-                "Household single-phase cable. Use it after a step-down transformer or distribution panel."));
-        recipes.add(recipe("ac_three_phase_cable", "ac_three_phase_cable", 4, "Alternator Workbench", Tier.AC_POWER,
-                List.of(Ingredient.item("rubber_insulated_wire", 3), Ingredient.item("copper_plate", 1)),
-                "Three-conductor cable for alternators, industrial generators, and transmission."));
         recipes.add(recipe("ac_induction_motor", "ac_induction_motor", 1, "Alternator Workbench", Tier.AC_POWER,
                 List.of(Ingredient.item("copper_coil", 3), Ingredient.item("electromagnet", 1), Ingredient.item("iron_plate", 2)), ""));
         recipes.add(recipe("circuit_breaker", "circuit_breaker", 1, "Alternator Workbench", Tier.AC_POWER,
@@ -300,6 +289,70 @@ public final class RecipeCatalog {
                 List.of(Ingredient.tag("c:ingots/uranium", 1), Ingredient.item("iron_plate", 2), Ingredient.item("circuit_board", 1)),
                 "Fuel for the peaceful nuclear reactor. Needs uranium from another mod."));
 
+        // Since 0.7.0 every conductor is its own wire. Thicker insulation for higher voltage.
+        recipes.add(recipe("dc_positive_wire_lv", "dc_positive_wire_lv", 4, "Voltaic Bench", Tier.FIRST_SOURCES,
+                List.of(Ingredient.item("copper_wire", 2), Ingredient.item("minecraft:paper", 1), Ingredient.item("minecraft:red_dye", 1)),
+                "Thin red positive (+) wire, up to 1,000 V. Four fit in one block. DC needs a positive and a negative wire."));
+        recipes.add(recipe("dc_negative_wire_lv", "dc_negative_wire_lv", 4, "Voltaic Bench", Tier.FIRST_SOURCES,
+                List.of(Ingredient.item("copper_wire", 2), Ingredient.item("minecraft:paper", 1), Ingredient.item("minecraft:black_dye", 1)),
+                "Thin black negative (-) wire, up to 1,000 V. Four fit in one block. DC needs a positive and a negative wire."));
+        recipes.add(recipe("ac_line_1_wire_lv", "ac_line_1_wire_lv", 4, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("insulated_copper_wire", 2), Ingredient.item("minecraft:brown_dye", 1)),
+                "Thin brown L1 wire, up to 1,000 V. Four fit in one block."));
+        recipes.add(recipe("ac_line_2_wire_lv", "ac_line_2_wire_lv", 4, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("insulated_copper_wire", 2), Ingredient.item("minecraft:black_dye", 1), Ingredient.item("minecraft:white_dye", 1)),
+                "Thin black L2 with a white tracer wire, up to 1,000 V. Four fit in one block."));
+        recipes.add(recipe("ac_line_3_wire_lv", "ac_line_3_wire_lv", 4, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("insulated_copper_wire", 2), Ingredient.item("minecraft:light_gray_dye", 1)),
+                "Thin grey L3 wire, up to 1,000 V. Four fit in one block."));
+        recipes.add(recipe("ac_neutral_wire_lv", "ac_neutral_wire_lv", 4, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("insulated_copper_wire", 2), Ingredient.item("minecraft:blue_dye", 1)),
+                "Thin blue neutral (N) wire, up to 1,000 V. Four fit in one block."));
+        recipes.add(recipe("dc_positive_wire_mv", "dc_positive_wire_mv", 2, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("rubber_insulated_wire", 2), Ingredient.item("rubber", 1), Ingredient.item("minecraft:red_dye", 1)),
+                "Medium-voltage red positive (+) wire, up to 5,000 V. Two fit in one block."));
+        recipes.add(recipe("dc_negative_wire_mv", "dc_negative_wire_mv", 2, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("rubber_insulated_wire", 2), Ingredient.item("rubber", 1), Ingredient.item("minecraft:black_dye", 1)),
+                "Medium-voltage black negative (-) wire, up to 5,000 V. Two fit in one block."));
+        recipes.add(recipe("ac_line_1_wire_mv", "ac_line_1_wire_mv", 2, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("rubber_insulated_wire", 2), Ingredient.item("rubber", 1), Ingredient.item("minecraft:brown_dye", 1)),
+                "Medium-voltage brown L1 wire, up to 5,000 V. Two fit in one block."));
+        recipes.add(recipe("ac_line_2_wire_mv", "ac_line_2_wire_mv", 2, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("rubber_insulated_wire", 2), Ingredient.item("rubber", 1), Ingredient.item("minecraft:black_dye", 1), Ingredient.item("minecraft:white_dye", 1)),
+                "Medium-voltage black L2 with a white tracer wire, up to 5,000 V. Two fit in one block."));
+        recipes.add(recipe("ac_line_3_wire_mv", "ac_line_3_wire_mv", 2, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("rubber_insulated_wire", 2), Ingredient.item("rubber", 1), Ingredient.item("minecraft:light_gray_dye", 1)),
+                "Medium-voltage grey L3 wire, up to 5,000 V. Two fit in one block."));
+        recipes.add(recipe("ac_neutral_wire_mv", "ac_neutral_wire_mv", 2, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("rubber_insulated_wire", 2), Ingredient.item("rubber", 1), Ingredient.item("minecraft:blue_dye", 1)),
+                "Medium-voltage blue neutral (N) wire, up to 5,000 V. Two fit in one block."));
+        recipes.add(recipe("dc_positive_wire_hv", "dc_positive_wire_hv", 1, "Converter Workbench", Tier.CONVERSION,
+                List.of(Ingredient.item("voltaite_wire", 1), Ingredient.item("rubber", 2), Ingredient.item("iron_plate", 1), Ingredient.item("minecraft:red_dye", 1)),
+                "High-voltage red positive (+) conductor for transmission lines over 5,000 V. It fills a whole block."));
+        recipes.add(recipe("dc_negative_wire_hv", "dc_negative_wire_hv", 1, "Converter Workbench", Tier.CONVERSION,
+                List.of(Ingredient.item("voltaite_wire", 1), Ingredient.item("rubber", 2), Ingredient.item("iron_plate", 1), Ingredient.item("minecraft:black_dye", 1)),
+                "High-voltage black negative (-) conductor for transmission lines over 5,000 V. It fills a whole block."));
+        recipes.add(recipe("ac_line_1_wire_hv", "ac_line_1_wire_hv", 1, "Converter Workbench", Tier.CONVERSION,
+                List.of(Ingredient.item("voltaite_wire", 1), Ingredient.item("rubber", 2), Ingredient.item("iron_plate", 1), Ingredient.item("minecraft:brown_dye", 1)),
+                "High-voltage brown L1 conductor for transmission lines over 5,000 V. It fills a whole block."));
+        recipes.add(recipe("ac_line_2_wire_hv", "ac_line_2_wire_hv", 1, "Converter Workbench", Tier.CONVERSION,
+                List.of(Ingredient.item("voltaite_wire", 1), Ingredient.item("rubber", 2), Ingredient.item("iron_plate", 1), Ingredient.item("minecraft:black_dye", 1), Ingredient.item("minecraft:white_dye", 1)),
+                "High-voltage black L2 with a white tracer conductor for transmission lines over 5,000 V. It fills a whole block."));
+        recipes.add(recipe("ac_line_3_wire_hv", "ac_line_3_wire_hv", 1, "Converter Workbench", Tier.CONVERSION,
+                List.of(Ingredient.item("voltaite_wire", 1), Ingredient.item("rubber", 2), Ingredient.item("iron_plate", 1), Ingredient.item("minecraft:light_gray_dye", 1)),
+                "High-voltage grey L3 conductor for transmission lines over 5,000 V. It fills a whole block."));
+        recipes.add(recipe("ac_neutral_wire_hv", "ac_neutral_wire_hv", 1, "Converter Workbench", Tier.CONVERSION,
+                List.of(Ingredient.item("voltaite_wire", 1), Ingredient.item("rubber", 2), Ingredient.item("iron_plate", 1), Ingredient.item("minecraft:blue_dye", 1)),
+                "High-voltage blue neutral (N) conductor for transmission lines over 5,000 V. It fills a whole block."));
+        recipes.add(recipe("isolation_transformer", "isolation_transformer", 1, "Alternator Workbench", Tier.AC_POWER,
+                List.of(Ingredient.item("copper_coil", 2), Ingredient.item("iron_plate", 2), Ingredient.item("rubber", 1)),
+                "A 1:1 single-phase transformer. Feeds single-phase machines from one line and the neutral of a three-phase supply, with a small loss."));
+        recipes.add(recipe("phase_converter", "phase_converter", 1, "Converter Workbench", Tier.CONVERSION,
+                List.of(Ingredient.item("ac_induction_motor", 1), Ingredient.item("copper_coil", 2), Ingredient.item("circuit_board", 1)),
+                "A rotary phase converter. Makes three-phase from single-phase, so three-phase motors run on a single-phase or inverter supply."));
+        recipes.add(recipe("dc_dc_converter", "dc_dc_converter", 1, "Modern Electrical Station", Tier.MODERN,
+                List.of(Ingredient.item("transistor", 2), Ingredient.item("diode", 1), Ingredient.item("copper_coil", 1), Ingredient.item("circuit_board", 1)),
+                "A buck-boost converter. Holds DC at 12, 24, 48, 120, or 240 V. Right-click it with the engineer's hammer to pick the voltage."));
         return List.copyOf(recipes);
     }
 

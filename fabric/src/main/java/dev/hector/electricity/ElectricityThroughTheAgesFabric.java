@@ -35,6 +35,11 @@ public final class ElectricityThroughTheAgesFabric implements ModInitializer {
                 new BlockEntityType<>(ElectricalBlockEntity::new, ModContent.electricalBlocks())
         );
         ModContent.bindElectricalType(type);
+        ModContent.bindWireType(Registry.register(
+                BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                ModContent.id("wire_bundle"),
+                new BlockEntityType<>(dev.hector.electricity.wire.WireBundleBlockEntity::new, ModContent.wireBlocks())
+        ));
         CreativeModeTab tab = ModContent.decorateTab(FabricCreativeModeTab.builder()).build();
         ModContent.TAB = tab;
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ModContent.id("main"), tab);
@@ -46,6 +51,7 @@ public final class ElectricityThroughTheAgesFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(EndToEndProbe::onStarted);
         ServerLifecycleEvents.SERVER_STARTED.register(VisualProbe::onStarted);
         ServerTickEvents.END_SERVER_TICK.register(EndToEndProbe::onTick);
+        ServerTickEvents.END_SERVER_TICK.register(dev.hector.electricity.multiblock.GhostOutline::tick);
         ServerTickEvents.END_SERVER_TICK.register(VisualProbe::onTick);
 
         ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature> ore = ResourceKey.create(Registries.PLACED_FEATURE, ModContent.id("voltaite_ore"));

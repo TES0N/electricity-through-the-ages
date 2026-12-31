@@ -19,6 +19,11 @@ public final class NeoForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public java.nio.file.Path configDir() {
+        return net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
     public boolean isDevelopmentEnvironment() {
         return !FMLLoader.getCurrent().isProduction();
     }

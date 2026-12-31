@@ -16,6 +16,12 @@
     ],
     "client": [
       "dev.hector.electricity.client.ElectricityThroughTheAgesFabricClient"
+    ],
+    "jei_mod_plugin": [
+      "dev.hector.electricity.compat.jei.ElectricityJeiPlugin"
+    ],
+    "jade": [
+      "dev.hector.electricity.compat.jade.ElectricityJadePlugin"
     ]
   },
   "mixins": [
@@ -26,5 +32,9 @@
     "fabric-api": "*",
     "minecraft": "~${minecraft_version}",
     "java": ">=${java_version}"
+  },
+  "suggests": {
+    "jei": "*",
+    "jade": "*"
   }
 }

@@ -18,6 +18,11 @@ public final class ForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public java.nio.file.Path configDir() {
+        return net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
     public boolean isDevelopmentEnvironment() {
         return !FMLLoader.isProduction();
     }

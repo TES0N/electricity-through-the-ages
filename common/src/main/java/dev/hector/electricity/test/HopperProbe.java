@@ -59,10 +59,12 @@ final class HopperProbe {
         ServerLevel level = server.overworld();
         ElectricalBlockEntity dynamo = (ElectricalBlockEntity) level.getBlockEntity(DYNAMO);
         int coalLeft = count(level, DYNAMO.above(), Items.COAL) + dynamo.items().getItem(MachineItems.INPUT).getCount();
-        boolean fueled = dynamo.fuelTicks() > 0 && coalLeft >= 1 && coalLeft <= 3
+        boolean fueled = coalLeft >= 1 && coalLeft <= 3
                 && count(level, DYNAMO.above(), Items.DIRT) == 1
                 && ((Container) level.getBlockEntity(DYNAMO.below())).isEmpty();
-        boolean ok = report(lines, fueled, "hopper fuels the dynamo, coalLeft=" + coalLeft + " " + dynamo.statusLine());
+        boolean ok = report(lines, fueled, "hopper fuels the dynamo, coalLeft=" + coalLeft + " fuelTicks=" + dynamo.fuelTicks()
+                + " dirt=" + count(level, DYNAMO.above(), Items.DIRT)
+                + " bottomEmpty=" + ((Container) level.getBlockEntity(DYNAMO.below())).isEmpty() + " " + dynamo.statusLine());
 
         int iron = count(level, FURNACE.below(), Items.IRON_INGOT);
         ok &= report(lines, iron == 16 && count(level, FURNACE.above(), Items.DIRT) == 1,

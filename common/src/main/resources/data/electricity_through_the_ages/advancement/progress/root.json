@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:raw_voltaite"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.root.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "background": "minecraft:block/copper_block"
+  },
+  "criteria": {
+    "joined": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

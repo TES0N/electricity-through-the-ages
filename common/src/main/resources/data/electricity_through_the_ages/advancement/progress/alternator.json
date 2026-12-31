@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:alternator"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.alternator.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.alternator.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "electricity_through_the_ages:progress/alternator_workbench",
+  "criteria": {
+    "has_alternator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:alternator"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_alternator"
+    ]
+  ]
+}

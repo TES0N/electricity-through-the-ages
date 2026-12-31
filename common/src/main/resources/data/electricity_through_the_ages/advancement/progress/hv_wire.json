@@ -1,0 +1,89 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:ac_line_1_wire_hv"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.hv_wire.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.hv_wire.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "electricity_through_the_ages:progress/modern_station",
+  "criteria": {
+    "has_ac_line_1_wire_hv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:ac_line_1_wire_hv"
+          }
+        ]
+      }
+    },
+    "has_ac_line_2_wire_hv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:ac_line_2_wire_hv"
+          }
+        ]
+      }
+    },
+    "has_ac_line_3_wire_hv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:ac_line_3_wire_hv"
+          }
+        ]
+      }
+    },
+    "has_ac_neutral_wire_hv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:ac_neutral_wire_hv"
+          }
+        ]
+      }
+    },
+    "has_dc_positive_wire_hv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:dc_positive_wire_hv"
+          }
+        ]
+      }
+    },
+    "has_dc_negative_wire_hv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:dc_negative_wire_hv"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ac_line_1_wire_hv",
+      "has_ac_line_2_wire_hv",
+      "has_ac_line_3_wire_hv",
+      "has_ac_neutral_wire_hv",
+      "has_dc_positive_wire_hv",
+      "has_dc_negative_wire_hv"
+    ]
+  ]
+}

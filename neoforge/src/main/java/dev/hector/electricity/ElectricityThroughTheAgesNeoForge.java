@@ -37,7 +37,7 @@ public final class ElectricityThroughTheAgesNeoForge {
                 return ModContent.ITEMS.get(name);
             });
         }
-        for (String name : ModContent.BLOCK_IDS) {
+        for (String name : ModContent.BLOCK_ITEM_IDS) {
             items.register(name, () -> {
                 ModContent.create();
                 return ModContent.ITEMS.get(name);
@@ -58,6 +58,10 @@ public final class ElectricityThroughTheAgesNeoForge {
         var electrical = blockEntities.register("electrical", () -> {
             ModContent.create();
             return new BlockEntityType<>(ElectricalBlockEntity::new, ModContent.electricalBlocks());
+        });
+        var wires = blockEntities.register("wire_bundle", () -> {
+            ModContent.create();
+            return new BlockEntityType<>(dev.hector.electricity.wire.WireBundleBlockEntity::new, ModContent.wireBlocks());
         });
         tabs.register("main", () -> {
             ModContent.create();
@@ -86,8 +90,10 @@ public final class ElectricityThroughTheAgesNeoForge {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> EndToEndProbe.onStarted(event.getServer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> VisualProbe.onStarted(event.getServer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> EndToEndProbe.onTick(event.getServer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> dev.hector.electricity.multiblock.GhostOutline.tick(event.getServer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> VisualProbe.onTick(event.getServer()));
         modBus.addListener((FMLCommonSetupEvent event) -> ModContent.bindElectricalType(electrical.get()));
+        modBus.addListener((FMLCommonSetupEvent event) -> ModContent.bindWireType(wires.get()));
 
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.hector.electricity.client.NeoForgeClient.init(modBus);

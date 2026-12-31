@@ -71,6 +71,8 @@ public class ElectricalBlockEntity extends BlockEntity {
     private double storedWattSeconds;
     private boolean rodInserted;
     private String status = "Idle";
+    /** The transformer ratio or converter voltage setting, or -1 for the default. */
+    private int tap = -1;
     /** A new cell starts full once. Without this, an empty cell would look like a new one. */
     private boolean cellStarted;
     /** A switch, fuse, or breaker that is open, so no power passes. */
@@ -349,7 +351,19 @@ public class ElectricalBlockEntity extends BlockEntity {
     }
 
     public String statusLine() {
-        return machineId().replace('_', ' ') + ": " + status;
+        String setting = dev.hector.electricity.engine.Taps.describe(machineId(), tap());
+        return machineId().replace('_', ' ') + ": " + status + (setting.isEmpty() ? "" : " | " + setting);
+    }
+
+    public int tap() {
+        return tap < 0 ? dev.hector.electricity.engine.Taps.defaultTap(machineId()) : tap;
+    }
+
+    /** Moves a transformer or converter to its next setting. Returns the new setting in words. */
+    public String cycleTap() {
+        tap = dev.hector.electricity.engine.Taps.next(machineId(), tap());
+        sync();
+        return dev.hector.electricity.engine.Taps.describe(machineId(), tap);
     }
 
     public String status() {
@@ -381,7 +395,12 @@ public class ElectricalBlockEntity extends BlockEntity {
             }
             if (serverLevel.getGameTime() % SOLVE_TICKS == 0) {
                 CableBlock.refreshAt(serverLevel, pos);
+                if (!entity.status.startsWith("Legacy")) {
+                    entity.setStatus("Legacy bundled cable from 0.6. It still carries power. Replace it with separate wires");
+                }
             }
+            // Since 0.7.0 machines solve the network. A legacy cable only carries it.
+            return;
         }
         if (serverLevel.getGameTime() % SOLVE_TICKS != 0) {
             return;
@@ -439,7 +458,11 @@ public class ElectricalBlockEntity extends BlockEntity {
     /** Solves the whole network. With zero ticks it only refreshes the readings. */
     private void solve(ServerLevel level, int ticks) {
         double seconds = ticks / 20.0;
-        Map<BlockPos, List<BlockPos>> links = connected(level, ticks > 0 && lastSolved != level.getGameTime());
+        boolean skipSolved = ticks > 0 && lastSolved != level.getGameTime();
+        long now = level.getGameTime();
+        dev.hector.electricity.wire.Wiring.Network network = dev.hector.electricity.wire.Wiring.walk(
+                level, worldPosition, node -> skipSolved && node.lastSolved == now, MAX_NETWORK);
+        Map<BlockPos, List<BlockPos>> links = network.links;
         List<ElectricalBlockEntity> nodes = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (BlockPos pos : links.keySet()) {
@@ -462,7 +485,15 @@ public class ElectricalBlockEntity extends BlockEntity {
         boolean stepUp = ids.contains("step_up_transformer");
         boolean stepDown = ids.contains("step_down_transformer");
         boolean hvdc = ids.contains("hvdc_converter");
-        boolean bridgeToSingle = stepDown || ids.contains("ac_distribution_panel");
+        boolean isolation = ids.contains("isolation_transformer");
+        boolean phaseConverter = ids.contains("phase_converter");
+        boolean bridgeToSingle = stepDown || ids.contains("ac_distribution_panel") || isolation;
+        // The step-up tap sets the line voltage. A DC-DC converter holds DC sources at its set voltage.
+        int ratio = nodes.stream().filter(node -> node.machineId().equals("step_up_transformer"))
+                .mapToInt(node -> dev.hector.electricity.engine.Taps.ratio(node.tap())).max().orElse(10);
+        ElectricalBlockEntity dcdcNode = nodes.stream().filter(node -> node.machineId().equals("dc_dc_converter")).findFirst().orElse(null);
+        double dcSet = dcdcNode == null ? -1 : dev.hector.electricity.engine.Taps.dcVolts(dcdcNode.tap());
+        double conversionKept = 1.0 - dev.hector.electricity.engine.ElectricityMath.CONVERTER_LOSS * dev.hector.electricity.engine.Tuning.conversionLoss();
         // A DC distribution box carries every DC source at 120 V and gives each DC machine the voltage it needs.
         boolean regulated = ids.contains("dc_distribution_box");
         // A voltage regulator does the same job for AC machines, but only within its range.
@@ -485,6 +516,9 @@ public class ElectricalBlockEntity extends BlockEntity {
         for (ElectricalBlockEntity node : nodes) {
             String id = node.machineId();
             wire = betterWire(wire, id);
+            if (CablePorts.isCable(id)) {
+                continue;
+            }
             if (CablePorts.isCable(id) || id.equals("transmission_pylon")) {
                 wires++;
             }
@@ -494,9 +528,15 @@ public class ElectricalBlockEntity extends BlockEntity {
                     node.refuel(level);
                 }
                 double output = node.currentOutput(level, node.worldPosition);
+                if (network.reduced.contains(node.worldPosition)) {
+                    output *= dev.hector.electricity.engine.Circuits.REDUCED_SHARE;
+                }
+                if (dcdcNode != null && generator.kind() == CurrentKind.DC) {
+                    output *= conversionKept;
+                }
                 node.setRunning(level, node.worldPosition, output > 0);
                 if (output > 0) {
-                    supplies.add(new Supply(new NetworkSolver.Source(generator.kind(), voltageOn(generator.kind(), generator.voltage(), regulated), output, 60), 0));
+                    supplies.add(new Supply(new NetworkSolver.Source(generator.kind(), voltageOn(dcSet, generator.kind(), generator.voltage(), regulated), output, 60), 0));
                     supplyWatts.put(node, output);
                     if (generator.kind() == CurrentKind.AC) {
                         acWatts += output;
@@ -518,7 +558,7 @@ public class ElectricalBlockEntity extends BlockEntity {
                 stores.add(node);
                 storeStates.add(new EnergyStore.Store(node.storedWattSeconds, battery.capacityWattHours() * 3600.0, most, battery.rechargeable()));
                 if (node.storedWattSeconds > 0) {
-                    supplies.add(new Supply(new NetworkSolver.Source(CurrentKind.DC, voltageOn(CurrentKind.DC, battery.voltage(), regulated), most, 60), battery.rechargeable() ? 2 : 1));
+                    supplies.add(new Supply(new NetworkSolver.Source(CurrentKind.DC, voltageOn(dcSet, CurrentKind.DC, battery.voltage(), regulated), most, 60), battery.rechargeable() ? 2 : 1));
                     supplyWatts.put(node, most);
                 }
             }
@@ -527,43 +567,62 @@ public class ElectricalBlockEntity extends BlockEntity {
             }
             LoadSpec load = loadOf(id);
             if (load != null && !(PortableCharge.isStation(id) && node.storedWattSeconds >= PortableCharge.STATION_CAPACITY)) {
-                loads.add(new Demand(node, new NetworkSolver.Load(id, load.kind, voltageOn(load.kind, load.voltage, regulated), load.watts, 60)));
+                loads.add(new Demand(node, new NetworkSolver.Load(id, load.kind, voltageOn(-1, load.kind, load.voltage, regulated), load.watts, 60)));
                 demandWatts.put(node, load.watts);
             }
         }
+
+        for (String legacyId : network.legacyIds) {
+            wire = betterWire(wire, legacyId);
+        }
+        wire = network.material(wire);
+        wires += network.wireBlocks.size();
 
         // Generators set the network voltage. Cells and batteries only do so when no generator runs.
         supplies.sort(Comparator.comparingInt(Supply::order).thenComparing(supply -> -supply.source().maxWatts()));
         List<NetworkSolver.Source> sources = new ArrayList<>(supplies.stream().map(Supply::source).toList());
 
         List<NetworkSolver.Source> converted = new ArrayList<>(sources);
-        double converterKept = 1.0 - dev.hector.electricity.engine.ElectricityMath.CONVERTER_LOSS;
+        double converterKept = conversionKept;
         double toDcKept = rotary && !rectifier && !hvdc ? 0.85 : converterKept;
         double toAcKept = rotary && !inverter ? 0.85 : converterKept;
         for (NetworkSolver.Source source : sources) {
             if ((rectifier || rotary || hvdc) && source.kind() == CurrentKind.AC) {
                 double dcVoltage = bridgeToSingle && !stepUp ? Math.min(120.0, source.voltage() / 2.0) : source.voltage();
-                converted.add(new NetworkSolver.Source(CurrentKind.DC, voltageOn(CurrentKind.DC, dcVoltage, regulated), source.maxWatts() * toDcKept, 60));
+                converted.add(new NetworkSolver.Source(CurrentKind.DC, voltageOn(dcSet, CurrentKind.DC, dcVoltage, regulated), source.maxWatts() * toDcKept, 60));
             }
             if ((inverter || rotary) && source.kind() == CurrentKind.DC) {
                 converted.add(new NetworkSolver.Source(CurrentKind.AC, source.voltage(), source.maxWatts() * toAcKept, 60));
             }
         }
-        boolean threePhaseSource = sources.stream().anyMatch(source -> source.kind() == CurrentKind.AC);
+        boolean acSource = sources.stream().anyMatch(source -> source.kind() == CurrentKind.AC);
+        boolean threePhaseSource = acSource;
         boolean dcSource = sources.stream().anyMatch(source -> source.kind() == CurrentKind.DC);
         boolean singlePhaseSupply = (threePhaseSource && bridgeToSingle) || (dcSource && (inverter || rotary));
         boolean dcSupply = dcSource || (singlePhaseSupply && (rectifier || rotary)) || (threePhaseSource && hvdc);
+        // A phase converter makes three-phase from a single-phase supply, with a conversion loss.
+        boolean threePhaseSupply = threePhaseSource || (phaseConverter && singlePhaseSupply);
+        if (phaseConverter && !threePhaseSource && singlePhaseSupply) {
+            converted.replaceAll(source -> source.kind() == CurrentKind.AC
+                    ? new NetworkSolver.Source(CurrentKind.AC, source.voltage(), source.maxWatts() * converterKept, source.frequencyHz())
+                    : source);
+        }
         List<Demand> served = new ArrayList<>();
         Set<String> blocked = new HashSet<>();
         for (Demand demand : loads) {
-            if (phaseAllows(demand.load().name(), dcSupply, singlePhaseSupply, threePhaseSource)) {
+            if (phaseAllows(demand.load().name(), dcSupply, singlePhaseSupply, threePhaseSupply)) {
                 served.add(demand);
             } else {
                 blocked.add(demand.load().name());
             }
         }
         demandWatts.keySet().removeIf(node -> blocked.contains(node.machineId()));
-        NetworkSolver.Transformers transformers = new NetworkSolver.Transformers(stepUp, bridgeToSingle);
+        String insulationFault = insulationFault(level, network, converted, stepUp, ratio);
+        if (insulationFault != null) {
+            served.clear();
+            demandWatts.clear();
+        }
+        NetworkSolver.Transformers transformers = new NetworkSolver.Transformers(stepUp, bridgeToSingle, ratio);
         int distance = Math.max(1, wires);
         Set<ElectricalBlockEntity> shed = new HashSet<>();
         if (ids.contains("grid_controller")) {
@@ -668,6 +727,13 @@ public class ElectricalBlockEntity extends BlockEntity {
                 node.setSignal(level, Sensing.signal(stored, capacity, dcSupply));
                 reading = reading + " | redstone signal " + node.signal;
             }
+            String warning = network.warnings.get(node.worldPosition);
+            if (insulationFault != null) {
+                reading = insulationFault;
+            } else if (warning != null) {
+                boolean alone = links.getOrDefault(node.worldPosition, List.of()).isEmpty() && !network.reduced.contains(node.worldPosition);
+                reading = alone ? warning : reading + " | " + warning;
+            }
             if (!id.equals("nuclear_reactor") || !node.rodInserted) {
                 node.setStatus(reading);
             }
@@ -754,7 +820,54 @@ public class ElectricalBlockEntity extends BlockEntity {
         }
     }
 
-    private static double voltageOn(CurrentKind kind, double voltage, boolean regulated) {
+    /**
+     * A wire run must be insulated for the highest voltage it carries. Returns the failure message, or null.
+     * A run beside a step-up transformer, pylon, or HVDC converter carries the line voltage; otherwise the run
+     * carries the voltage of the generators, batteries, and machines it touches.
+     */
+    private static String insulationFault(ServerLevel level, dev.hector.electricity.wire.Wiring.Network network,
+                                          List<NetworkSolver.Source> sources, boolean stepUp, int ratio) {
+        if (!network.anyNewWire || sources.isEmpty()) {
+            return null;
+        }
+        double sourceVolts = sources.getFirst().voltage();
+        double lineVolts = stepUp && sources.getFirst().kind() == CurrentKind.AC ? NetworkSolver.steppedUpVoltage(sourceVolts, ratio) : sourceVolts;
+        for (dev.hector.electricity.wire.Wiring.Run run : network.runs) {
+            if (run.thinnest == null) {
+                continue;
+            }
+            double volts = 0;
+            for (BlockPos pos : run.machines) {
+                if (!(level.getBlockEntity(pos) instanceof ElectricalBlockEntity machine)) {
+                    continue;
+                }
+                String id = machine.machineId();
+                GeneratorSpec generator = Catalogs.findGenerator(id);
+                BatterySpec battery = Catalogs.findBattery(id);
+                LoadSpec load = loadOf(id);
+                if (id.equals("step_up_transformer") || id.equals("transmission_pylon") || id.equals("hvdc_converter")) {
+                    volts = Math.max(volts, lineVolts);
+                } else if (generator != null) {
+                    volts = Math.max(volts, generator.voltage());
+                } else if (battery != null) {
+                    volts = Math.max(volts, battery.voltage());
+                } else if (load != null) {
+                    volts = Math.max(volts, load.voltage);
+                }
+            }
+            if (!run.thinnest.stands(volts)) {
+                return String.format("Insulation failure: %s %s wire on a %,.0f V line. Use %s wire",
+                        run.thinnest.title().toLowerCase(), run.conductor.symbol(), volts,
+                        dev.hector.electricity.engine.WireGauge.forVoltage(volts).title().toLowerCase());
+            }
+        }
+        return null;
+    }
+
+    private static double voltageOn(double dcSet, CurrentKind kind, double voltage, boolean regulated) {
+        if (dcSet > 0 && kind == CurrentKind.DC) {
+            return dcSet;
+        }
         return regulated && kind == CurrentKind.DC ? REGULATED_VOLTS : voltage;
     }
 
@@ -957,6 +1070,7 @@ public class ElectricalBlockEntity extends BlockEntity {
             items.save(output);
         }
         output.putInt("signal", signal);
+        output.putInt("tap", tap);
     }
 
     @Override
@@ -972,6 +1086,7 @@ public class ElectricalBlockEntity extends BlockEntity {
             items.load(input);
         }
         signal = input.getIntOr("signal", 0);
+        tap = input.getIntOr("tap", -1);
     }
 
     /** Drops what is in the slots when the block is broken. */

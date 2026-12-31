@@ -254,7 +254,7 @@ public final class ClientCheck {
             } catch (Exception ignored) {
             }
         }
-        if (galleryTicks > 20 * 180) {
+        if (galleryTicks > 20 * 300) {
             finishGallery(minecraft, false);
             return;
         }
@@ -292,7 +292,7 @@ public final class ClientCheck {
     private static void tickGalleryScreens(Minecraft minecraft) {
         if (galleryScreen == 1 && gallerySettle >= 8) {
             HandbookScreen handbook = new HandbookScreen(ClientProgress.level());
-            handbook.showTitledPage("Cables and phases");
+            handbook.showTitledPage("Wires and polarity");
             minecraft.setScreenAndShow(handbook);
             galleryScreen = 2;
             gallerySettle = 0;
@@ -331,6 +331,56 @@ public final class ClientCheck {
             return;
         }
         if (galleryScreen == 7 && gallerySettle >= 4) {
+            HandbookScreen handbook = new HandbookScreen(ClientProgress.level());
+            handbook.showTitledPage("Power conversion");
+            minecraft.setScreenAndShow(handbook);
+            galleryScreen = 8;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 8 && gallerySettle >= 12) {
+            grabNamed(minecraft, "gallery-handbook-conversion");
+            galleryScreen = 9;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 9 && gallerySettle >= 4 && minecraft.player != null) {
+            var advancements = minecraft.player.connection.getAdvancements();
+            var screen = new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(advancements);
+            minecraft.setScreenAndShow(screen);
+            var root = advancements.get(dev.hector.electricity.registry.ModContent.id("progress/root"));
+            if (root != null) {
+                advancements.setSelectedTab(root, true);
+            }
+            galleryScreen = 10;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 10 && gallerySettle >= 20) {
+            grabNamed(minecraft, "gallery-advancements");
+            galleryScreen = 11;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 11 && gallerySettle >= 4) {
+            minecraft.setScreenAndShow(null);
+            Runnable jei = dev.hector.electricity.compat.JeiBridge.showStationRecipes;
+            if (jei != null) {
+                jei.run();
+                galleryScreen = 12;
+            } else {
+                galleryScreen = 13;
+            }
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 12 && gallerySettle >= 20) {
+            grabNamed(minecraft, "gallery-jei");
+            galleryScreen = 13;
+            gallerySettle = 0;
+            return;
+        }
+        if (galleryScreen == 13 && gallerySettle >= 4) {
             minecraft.setScreenAndShow(null);
             ackGallery("screens");
             finishGallery(minecraft, true);

@@ -91,7 +91,17 @@ public final class ClientMenus {
                         (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<dev.hector.electricity.block.ElectricalBlockEntity, ElectricalRenderer.State>) context -> new ElectricalRenderer()
                 );
             }
-            rendererRegistered = BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.getValue(key) != null;
+            ResourceKey<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>> wireKey =
+                    ResourceKey.create(net.minecraft.client.core.registries.ClientRegistries.BLOCK_ENTITY_RENDERER, ModContent.id("wire_bundle"));
+            if (BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.getValue(wireKey) == null) {
+                Registry.register(
+                        BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                        wireKey,
+                        (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<dev.hector.electricity.wire.WireBundleBlockEntity, WireRenderer.State>) context -> new WireRenderer()
+                );
+            }
+            rendererRegistered = BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.getValue(key) != null
+                    && BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.getValue(wireKey) != null;
         } catch (Throwable error) {
             error.printStackTrace();
         }

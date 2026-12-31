@@ -62,6 +62,10 @@ public final class EndToEndProbe {
             return;
         }
         ticks++;
+        if (ticks == 19) {
+            // A world that already ran this probe (an upgraded test world) still has its old test builds.
+            clearProbeArea(server.overworld());
+        }
         if (ticks == 20) {
             HopperProbe.build(server);
         }
@@ -86,6 +90,7 @@ public final class EndToEndProbe {
             ok &= checkHandbookLevelSync(lines);
             ok &= playTransformers(lines);
             ok &= playCables(lines);
+            ok &= WiringProbe.check(server, lines);
             ok &= playNuclearMachines(lines);
             ok &= playMultiblocks(lines);
             ok &= checkBuildGuides(lines);
@@ -103,6 +108,57 @@ public final class EndToEndProbe {
             writeError.printStackTrace();
         }
         server.halt(false);
+    }
+
+    /**
+     * A world saved by an older version that already ran this probe still has its test builds, with switches,
+     * hoppers, and fuel left as they were. Clear them first, but keep the old-world fixture at Y 80.
+     */
+    private static void clearProbeArea(ServerLevel level) {
+        net.minecraft.world.level.block.state.BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = -4; x <= 90; x++) {
+            for (int z = -4; z <= 215; z++) {
+                level.getChunk(x >> 4, z >> 4);
+                for (int y = 80; y <= 110; y++) {
+                    if (y == 80 && x >= 0 && x <= 3 && z >= 0 && z <= 4) {
+                        continue;
+                    }
+                    // The crusher the previous-world check reads.
+                    if (x == 5 && y == 92 && z == 4) {
+                        continue;
+                    }
+                    pos.set(x, y, z);
+                    if (!level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, air, 2);
+                    }
+                }
+            }
+        }
+        // The long regulator line runs out to x 302.
+        for (int x = 91; x <= 310; x++) {
+            for (int z = 44; z <= 52; z++) {
+                level.getChunk(x >> 4, z >> 4);
+                for (int y = 92; y <= 96; y++) {
+                    pos.set(x, y, z);
+                    if (!level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, air, 2);
+                    }
+                }
+            }
+        }
+        for (int x = 190; x <= 210; x++) {
+            for (int z = 190; z <= 210; z++) {
+                level.getChunk(x >> 4, z >> 4);
+                for (int y = 85; y <= 100; y++) {
+                    pos.set(x, y, z);
+                    if (!level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, air, 2);
+                    }
+                }
+            }
+        }
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "kill @e[type=item]");
     }
 
     private static boolean checkHandbook(List<String> lines) {
@@ -124,9 +180,10 @@ public final class EndToEndProbe {
                 && all.contains("engineer's hammer")
                 && all.contains("Steam Turbine multiblock, 3 by 2 by 2")
                 && all.contains("five Steel Tower Posts")
-                && all.contains("DC cable has two conductors")
-                && all.contains("AC single-phase cable")
-                && all.contains("AC three-phase cable")
+                && all.contains("red positive (+) and black negative (-)")
+                && all.contains("Single-phase AC needs a line")
+                && all.contains("Three-phase AC needs L1, L2, and L3")
+                && all.contains("Four wires fit in one block")
                 && all.contains("rectifier");
         lines.add((ok ? "PASS" : "FAIL") + " handbook pages=" + pages.size()
                 + " materials, training, mineral Y levels, and battery capacities");
@@ -857,7 +914,8 @@ public final class EndToEndProbe {
         }
         int hiddenLegacy = 0;
         for (String id : ModContent.ITEMS.keySet()) {
-            if (dev.hector.electricity.cable.CablePorts.isLegacyCable(id)) {
+            if (dev.hector.electricity.cable.CablePorts.isLegacyCable(id)
+                    || ModContent.BLOCKS.get(id) instanceof dev.hector.electricity.block.CableBlock) {
                 hiddenLegacy++;
                 continue;
             }
@@ -898,6 +956,15 @@ public final class EndToEndProbe {
             if (blockId.equals("voltaite_ore") || blockId.equals("deepslate_voltaite_ore")) {
                 continue;
             }
+            if (blockId.equals("wire_bundle")) {
+                // Wires drop from the block entity, one item per wire; the loot table itself is empty.
+                ok &= expectDrop(lines, level, blockId, iron, "air", true);
+                continue;
+            }
+            if (ModContent.BLOCKS.get(blockId) instanceof dev.hector.electricity.block.CableBlock cable) {
+                ok &= expectWires(lines, level, blockId, iron, cable.kind());
+                continue;
+            }
             String dropId = blockId;
             if (dev.hector.electricity.cable.CablePorts.isLegacyCable(blockId)) {
                 dropId = dev.hector.electricity.cable.CablePorts.migratedId(blockId);
@@ -905,6 +972,31 @@ public final class EndToEndProbe {
             ok &= expectDrop(lines, level, blockId, iron, dropId, false);
         }
         lines.add((ok ? "PASS" : "FAIL") + " loot tables and ore drops");
+        return ok;
+    }
+
+    /** A legacy 0.6 cable breaks into its separate thin wires. */
+    private static boolean expectWires(List<String> lines, ServerLevel level, String blockId, ItemStack tool, dev.hector.electricity.cable.CableKind kind) {
+        BlockPos pos = new BlockPos(8, 90, 8);
+        level.setBlock(pos, ModContent.BLOCKS.get(blockId).defaultBlockState(), 3, 0);
+        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, level.getBlockEntity(pos), null, tool);
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3, 0);
+        java.util.Set<String> got = new java.util.TreeSet<>();
+        for (ItemStack stack : drops) {
+            got.add(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+        }
+        java.util.Set<String> want = new java.util.TreeSet<>();
+        if (dev.hector.electricity.cable.CablePorts.isLegacyCable(blockId)
+                && ModContent.BLOCKS.get(dev.hector.electricity.cable.CablePorts.migratedId(blockId)) instanceof dev.hector.electricity.block.CableBlock target) {
+            kind = target.kind();
+        }
+        for (dev.hector.electricity.engine.Conductor conductor : dev.hector.electricity.wire.Wiring.legacyConductors(kind)) {
+            want.add(dev.hector.electricity.wire.WireIds.id(conductor, dev.hector.electricity.engine.WireGauge.LOW));
+        }
+        boolean ok = got.equals(want);
+        if (!ok) {
+            lines.add("FAIL loot " + blockId + " drops=" + got + " expected=" + want);
+        }
         return ok;
     }
 

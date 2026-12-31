@@ -1,0 +1,45 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:rectifier"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.both_ways.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.both_ways.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "electricity_through_the_ages:progress/converter_workbench",
+  "criteria": {
+    "has_rectifier": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:rectifier"
+          }
+        ]
+      }
+    },
+    "has_inverter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:inverter"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_rectifier",
+      "has_inverter"
+    ]
+  ]
+}

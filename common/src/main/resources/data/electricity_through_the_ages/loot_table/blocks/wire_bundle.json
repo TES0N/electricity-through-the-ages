@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:block",
+  "pools": [],
+  "random_sequence": "electricity_through_the_ages:blocks/wire_bundle"
+}

@@ -21,6 +21,8 @@ public class StationMenu extends AbstractContainerMenu {
     public static final int BUTTON_PREVIOUS = 0;
     public static final int BUTTON_NEXT = 1;
     public static final int BUTTON_CRAFT = 2;
+    /** Button ids from here on select a recipe: BUTTON_SELECT + index. */
+    public static final int BUTTON_SELECT = 100;
 
     private final String station;
     private final Tier tier;
@@ -114,6 +116,14 @@ public class StationMenu extends AbstractContainerMenu {
         recipeCount = recipes.size();
         if (recipes.isEmpty()) {
             return false;
+        }
+        if (buttonId >= BUTTON_SELECT) {
+            int index = buttonId - BUTTON_SELECT;
+            if (index >= recipes.size()) {
+                return false;
+            }
+            selected = index;
+            return true;
         }
         if (buttonId == BUTTON_PREVIOUS) {
             selected = Math.floorMod(selected - 1, recipes.size());

@@ -1,0 +1,45 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:dc_positive_wire_lv"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.first_wires.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.first_wires.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "electricity_through_the_ages:progress/voltaic_bench",
+  "criteria": {
+    "has_dc_positive_wire_lv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:dc_positive_wire_lv"
+          }
+        ]
+      }
+    },
+    "has_dc_negative_wire_lv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:dc_negative_wire_lv"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_dc_positive_wire_lv",
+      "has_dc_negative_wire_lv"
+    ]
+  ]
+}

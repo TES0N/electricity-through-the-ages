@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "electricity_through_the_ages:arc_lamp"
+    },
+    "title": {
+      "translate": "advancements.electricity_through_the_ages.arc_lamp.title"
+    },
+    "description": {
+      "translate": "advancements.electricity_through_the_ages.arc_lamp.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "electricity_through_the_ages:progress/voltaic_pile",
+  "criteria": {
+    "has_arc_lamp": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "electricity_through_the_ages:arc_lamp"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_arc_lamp"
+    ]
+  ]
+}
