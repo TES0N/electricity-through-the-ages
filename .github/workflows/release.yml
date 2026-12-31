@@ -2,10 +2,19 @@ name: Release
 
 # Pushing a tag such as v0.5.0 builds the three jars and publishes them as a GitHub release.
 # The release notes come from docs/release-notes/<tag>.md when that file exists.
+# To publish an existing tag again (for example after a CI download timeout), push a branch named
+# release/<tag> from main, or run this workflow by hand with the tag. The jars are always built from the tag.
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - 'release/v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to publish, such as v0.7.0'
+        required: true
 
 permissions:
   contents: write
@@ -15,24 +24,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Pick the tag
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then tag="${{ inputs.tag }}"
+          elif [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"
+          else tag="${GITHUB_REF_NAME#release/}"; fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          git checkout --detach "refs/tags/$tag"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 25
       - name: Build
-        run: chmod +x gradlew && ./gradlew :engine:test :fabric:jar :neoforge:jar :forge:jar
+        run: |
+          chmod +x gradlew
+          # Retry, because Minecraft and Forge downloads sometimes time out on CI runners.
+          for attempt in 1 2 3; do
+            ./gradlew :engine:test :fabric:jar :neoforge:jar :forge:jar && exit 0
+            echo "Build attempt $attempt failed; retrying in 30 seconds"; sleep 30
+          done
+          exit 1
       - name: Check the jar version matches the tag
         run: |
           version=$(grep '^version=' gradle.properties | cut -d= -f2)
-          test "v$version" = "$GITHUB_REF_NAME"
+          test "v$version" = "$TAG"
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=${GITHUB_REF_NAME#v}
-          notes=docs/release-notes/$GITHUB_REF_NAME.md
+          version=${TAG#v}
+          notes=docs/release-notes/$TAG.md
           if [ ! -f "$notes" ]; then echo "Electricity Through the Ages $version" > /tmp/notes.md; notes=/tmp/notes.md; fi
-          gh release create "$GITHUB_REF_NAME" --title "Electricity Through the Ages $version" --notes-file "$notes" \
+          gh release create "$TAG" --verify-tag --title "Electricity Through the Ages $version" --notes-file "$notes" \
             fabric/build/libs/electricity_through_the_ages-fabric-*-$version.jar \
             neoforge/build/libs/electricity_through_the_ages-neoforge-*-$version.jar \
             forge/build/libs/electricity_through_the_ages-forge-*-$version.jar
