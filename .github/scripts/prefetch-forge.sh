@@ -50,7 +50,7 @@ sha1_of() {
   local tmp code
   tmp="$(mktemp)"
   code="$(download "$1.sha1" "$tmp")"
-  if [ "$code" = 200 ]; then tr -d '\r\n' < "$tmp" | cut -c1-40; fi
+  if [ "$code" = 200 ]; then tr -d '\r\n' < "$tmp" | cut -c1-40 | tr 'A-F' 'a-f'; fi
   rm -f "$tmp"
 }
 
@@ -167,7 +167,7 @@ for libs in c.get("libraries", {}).values():
             path="${g//.//}/$a/$v/$file"
             if [ -s "$MAVENIZER_MAVEN/$path" ]; then
               mkdir -p "$(dirname "$mcp_tools/$path")"
-              cp -n "$MAVENIZER_MAVEN/$path" "$mcp_tools/$path"
+              cp --update=none "$MAVENIZER_MAVEN/$path" "$mcp_tools/$path"
             fi
             ;;
         esac
@@ -175,6 +175,50 @@ for libs in c.get("libraries", {}).values():
     fi
   fi
 fi
+
+# 3. Gradle resolves the Forge libraries through the repository that Mavenizer generates in
+#    .gradle/mavenizer/repo, and falls back to Forge Maven for anything missing there. Put the
+#    POM, jar and Gradle metadata of every locked Forge dependency into that repository, so a
+#    slow or CDN-broken Forge Maven cannot make Gradle report them as "Could not find".
+REPO_DIR="$PWD/.gradle/mavenizer/repo"
+mkdir -p "$GRADLE_HOME_DIR"
+# Only the Forge lockfile: its libraries are the ones served through the Mavenizer repository.
+grep -v '^#' forge/gradle.lockfile | grep -v '^empty=' | cut -d= -f1 | sort -u > "$GRADLE_HOME_DIR/.etta-locked-deps" || true
+while IFS=: read -r group artifact version; do
+  [ -n "${version:-}" ] || continue
+  # These are built by Mavenizer itself; leave them to it.
+  case "$group:$artifact" in
+    net.minecraftforge:forge|net.minecraft:*) continue ;;
+  esac
+  case "$group" in
+    maven.modrinth) repos="https://api.modrinth.com/maven" ;;
+    mezz.jei) repos="https://maven.blamejared.com" ;;
+    *) repos="$FORGE_MAVEN https://libraries.minecraft.net https://repo.maven.apache.org/maven2" ;;
+  esac
+  dir="${group//.//}/$artifact/$version"
+  for ext in pom jar; do
+    dest="$REPO_DIR/$dir/$artifact-$version.$ext"
+    [ -s "$dest" ] && continue
+    for base in $repos; do
+      url="$base/$dir/$artifact-$version.$ext"
+      if fetch "$url" "$dest" "$(sha1_of "$url")"; then break; fi
+    done
+  done
+  # Gradle metadata is optional; fetch it quietly from the repository that had the POM.
+  dest="$REPO_DIR/$dir/$artifact-$version.module"
+  if [ ! -s "$dest" ]; then
+    for base in $repos; do
+      url="$base/$dir/$artifact-$version.module"
+      mkdir -p "$(dirname "$dest")"
+      if [ "$(download "$url" "$dest.part")" = 200 ]; then mv "$dest.part" "$dest"; break; fi
+      rm -f "$dest.part"
+    done
+  fi
+done < "$GRADLE_HOME_DIR/.etta-locked-deps"
+rm -f "$GRADLE_HOME_DIR/.etta-locked-deps"
+
+# The Access Transformer fat jar is a Mavenizer tool that is not listed in the userdev metadata.
+fetch_artifact "net.minecraftforge:accesstransformers:8.2.17:fatjar"
 
 if [ "$failed" -ne 0 ]; then
   echo "::warning::Some Forge downloads failed; Gradle will try them itself."
