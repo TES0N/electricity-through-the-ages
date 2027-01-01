@@ -24,6 +24,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Gradle and Forge downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}-
+            gradle-${{ runner.os }}-
+      # ForgeGradle and Mavenizer give up on Forge Maven after 5 seconds. Fetch the Forge files
+      # they need with curl first, before the checkout moves to the tag (the script is not in older tags).
+      - name: Pre-fetch Forge downloads
+        run: bash .github/scripts/prefetch-forge.sh
       - name: Pick the tag
         run: |
           if [ -n "${{ inputs.tag }}" ]; then tag="${{ inputs.tag }}"
