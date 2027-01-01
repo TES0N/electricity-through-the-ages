@@ -16,9 +16,9 @@ Download the jar for your loader from the [Releases](https://github.com/TES0N/el
 
 | Loader | File |
 | --- | --- |
-| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.7.1.jar` (also needs Fabric API) |
-| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.7.1.jar` |
-| Forge | `electricity_through_the_ages-forge-26.4.1-0.7.1.jar` |
+| Fabric | `electricity_through_the_ages-fabric-26.4.1-0.7.2.jar` (also needs Fabric API) |
+| NeoForge | `electricity_through_the_ages-neoforge-26.4.1-0.7.2.jar` |
+| Forge | `electricity_through_the_ages-forge-26.4.1-0.7.2.jar` |
 
 Quilt is not supported on Minecraft 26.4.1 right now.
 

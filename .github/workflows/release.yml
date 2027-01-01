@@ -30,7 +30,7 @@ jobs:
           elif [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"
           else tag="${GITHUB_REF_NAME#release/}"; fi
           echo "TAG=$tag" >> "$GITHUB_ENV"
-          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          git fetch --depth=1 origin "+refs/tags/$tag:refs/tags/$tag"
           git checkout --detach "refs/tags/$tag"
       - uses: actions/setup-java@v4
         with:
