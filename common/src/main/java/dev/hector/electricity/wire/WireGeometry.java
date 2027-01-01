@@ -139,6 +139,30 @@ public final class WireGeometry {
                 break;
             }
         }
+        // Hops along one axis run at one height and hops along the other run one wire higher, so two hops never
+        // meet. Either axis may take the upper level; keep the layout where nothing runs through anything else.
+        var zUpper = lay(lanes, wires, drawn, raised, widest, Direction.Axis.Z);
+        if (clashes(zUpper) == 0) {
+            return zUpper;
+        }
+        var xUpper = lay(lanes, wires, drawn, raised, widest, Direction.Axis.X);
+        return clashes(xUpper) < clashes(zUpper) ? xUpper : zUpper;
+    }
+
+    private static java.util.Map<Integer, List<double[]>> lay(List<Integer> lanes, java.util.Map<Integer, WireLanes.Wire> wires,
+                                                              java.util.Map<Integer, boolean[]> drawn,
+                                                              java.util.Map<Integer, java.util.EnumSet<Direction>> raised,
+                                                              double widest, Direction.Axis upper) {
+        // A hop clears the thickest wire on the floor below it.
+        double base = 2 * widest + 0.3;
+        boolean other = false;
+        for (var set : raised.values()) {
+            for (Direction direction : set) {
+                other |= direction.getAxis() != upper;
+            }
+        }
+        final boolean split = other;
+        java.util.function.ToDoubleFunction<Direction> level = d -> split && d.getAxis() == upper ? 2 * base : base;
         java.util.Map<Integer, List<double[]>> result = new java.util.TreeMap<>();
         for (int lane : lanes) {
             WireLanes.Wire wire = wires.get(lane);
@@ -147,8 +171,15 @@ public final class WireGeometry {
             double[] p = point(lane, wire.gauge());
             double h = half(wire.gauge());
             boxes.add(new double[] {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h, p[2] + h});
-            double lift = h + widest + 0.3;
-            boolean riser = false;
+            double top = 0;
+            for (Direction direction : raised.get(lane)) {
+                if (sides[direction.ordinal()]) {
+                    top = Math.max(top, level.applyAsDouble(direction));
+                }
+            }
+            if (top > 0) {
+                boxes.add(new double[] {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h + top, p[2] + h});
+            }
             for (Direction direction : Direction.values()) {
                 if (!sides[direction.ordinal()]) {
                     continue;
@@ -157,10 +188,7 @@ public final class WireGeometry {
                     boxes.add(arm(lane, wire, direction));
                     continue;
                 }
-                if (!riser) {
-                    boxes.add(new double[] {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h + lift, p[2] + h});
-                    riser = true;
-                }
+                double lift = level.applyAsDouble(direction);
                 int axis = direction.getAxis().ordinal();
                 boolean positive = direction.getAxisDirection() == Direction.AxisDirection.POSITIVE;
                 double[] run = {p[0] - h, p[1] - h + lift, p[2] - h, p[0] + h, p[1] + h + lift, p[2] + h};
@@ -177,6 +205,26 @@ public final class WireGeometry {
             result.put(lane, boxes);
         }
         return result;
+    }
+
+    private static int clashes(java.util.Map<Integer, List<double[]>> layout) {
+        int count = 0;
+        for (int a : layout.keySet()) {
+            for (int b : layout.keySet()) {
+                if (a >= b) {
+                    continue;
+                }
+                for (double[] x : layout.get(a)) {
+                    for (double[] y : layout.get(b)) {
+                        if (x[0] < y[3] - 0.02 && y[0] < x[3] - 0.02 && x[1] < y[4] - 0.02 && y[1] < x[4] - 0.02
+                                && x[2] < y[5] - 0.02 && y[2] < x[5] - 0.02) {
+                            count++;
+                        }
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     /** The floor-level arm of a lane toward one side. */
