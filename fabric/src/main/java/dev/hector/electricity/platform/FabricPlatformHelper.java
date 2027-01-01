@@ -29,7 +29,7 @@ public final class FabricPlatformHelper implements IPlatformHelper {
 
     @Override
     public void sendElectricityLevel(ServerPlayer player, int level) {
-        if (ServerPlayNetworking.canSend(player, ElectricityLevelPayload.TYPE)) {
+        if (ServerPlayNetworking.canSend(player, ElectricityLevelPayload.PACKET_TYPE)) {
             ServerPlayNetworking.send(player, new ElectricityLevelPayload(level));
         }
     }

@@ -58,6 +58,9 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     protected void init() {
         super.init();
         this.leftPos = 8;
+        // Slot widgets are placed during super.init() with the centered leftPos. Move them to the left edge,
+        // which leaves room for JEI, so the drawn slot backgrounds and the item stacks share one position.
+        this.updateScreenPositions();
         String previous = search == null ? "" : search.getValue();
         search = new EditBox(font, leftPos + GRID_X, topPos + 18, 70, 14, Component.literal("Search recipes"));
         search.setHint(Component.literal("Search..."));
@@ -292,7 +295,19 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
             if (!levelOk) {
                 graphics.text(font, "Locked until level " + menu.tier().requiredLevel(), px, 104, RED);
             } else if (!canCraft(recipe)) {
-                graphics.text(font, font.plainSubstrByWidth("Missing " + missingText(recipe), 112), px, 104, RED);
+                String missing = "Missing " + missingText(recipe);
+                int room = imageWidth - PANEL_X - 10;
+                if (font.width(missing) <= room) {
+                    graphics.text(font, missing, px, 104, RED);
+                } else {
+                    var lines = font.split(Component.literal(missing), room);
+                    int ly = 98;
+                    for (var line : lines) {
+                        graphics.text(font, line, px, ly, RED);
+                        ly += 9;
+                        if (ly > 114) break;
+                    }
+                }
             } else {
                 graphics.text(font, "Ready to craft", px, 104, GREEN);
             }

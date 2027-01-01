@@ -4,8 +4,6 @@ import dev.hector.electricity.block.ElectricalBlockEntity;
 import dev.hector.electricity.progress.LevelSync;
 import dev.hector.electricity.registry.ModContent;
 import dev.hector.electricity.registry.ModMenus;
-import dev.hector.electricity.test.EndToEndProbe;
-import dev.hector.electricity.test.VisualProbe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -50,7 +48,7 @@ public final class ElectricityThroughTheAgesForge {
                 return ModMenus.MENUS.get(name);
             });
         }
-        for (String name : ModMenus.machines()) {
+        for (String name : ModMenus.machineIds()) {
             menus.register(name, () -> {
                 ModMenus.create();
                 return ModMenus.MACHINES.get(name);
@@ -93,11 +91,9 @@ public final class ElectricityThroughTheAgesForge {
                 LevelSync.send(player);
             }
         });
-        net.minecraftforge.event.server.ServerStartedEvent.BUS.addListener(event -> EndToEndProbe.onStarted(event.getServer()));
-        net.minecraftforge.event.server.ServerStartedEvent.BUS.addListener(event -> VisualProbe.onStarted(event.getServer()));
-        net.minecraftforge.event.TickEvent.ServerTickEvent.Post.BUS.addListener(event -> EndToEndProbe.onTick(event.server()));
+        net.minecraftforge.event.server.ServerStartedEvent.BUS.addListener(event -> dev.hector.electricity.ProbeHooks.serverStarted(event.getServer()));
+        net.minecraftforge.event.TickEvent.ServerTickEvent.Post.BUS.addListener(event -> dev.hector.electricity.ProbeHooks.serverTick(event.server()));
         net.minecraftforge.event.TickEvent.ServerTickEvent.Post.BUS.addListener(event -> dev.hector.electricity.multiblock.GhostOutline.tick(event.server()));
-        net.minecraftforge.event.TickEvent.ServerTickEvent.Post.BUS.addListener(event -> VisualProbe.onTick(event.server()));
         FMLCommonSetupEvent.getBus(modBus).addListener(event -> ModContent.bindElectricalType(electrical.get()));
         FMLCommonSetupEvent.getBus(modBus).addListener(event -> ModContent.bindWireType(wires.get()));
 

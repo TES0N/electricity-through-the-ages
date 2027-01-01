@@ -281,7 +281,8 @@ public final class ModContent {
                 || blockId.equals("transmission_pylon") || blockId.contains("solar")
                 || Multiblocks.isGenerator(blockId) || blockId.equals("ore_crusher") || blockId.equals("electric_furnace")
                 || blockId.equals("dc_motor") || blockId.equals("ac_induction_motor") || blockId.equals("arc_lamp")
-                || blockId.equals("street_light") || blockId.equals("electric_bell");
+                || blockId.equals("street_light") || blockId.equals("electric_bell")
+                || blockId.equals("charging_station");
     }
 
     private static Item createItem(String itemId) {

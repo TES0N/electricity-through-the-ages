@@ -26,6 +26,22 @@ public final class WireRenderer implements BlockEntityRenderer<WireBundleBlockEn
 
     /** One box in pixels with its ARGB color. */
     public record Box(double[] box, int color) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Box box
+                    && color == box.color
+                    && java.util.Arrays.equals(this.box, box.box);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * java.util.Arrays.hashCode(box) + color;
+        }
+
+        @Override
+        public String toString() {
+            return "Box" + java.util.Arrays.toString(box) + " color=" + color;
+        }
     }
 
     public static final class State extends BlockEntityRenderState {
@@ -92,6 +108,100 @@ public final class WireRenderer implements BlockEntityRenderer<WireBundleBlockEn
     }
 
     private static void cube(PoseStack.Pose pose, VertexConsumer consumer, int light, double[] b, int color) {
+        double dx = b[3] - b[0];
+        double dy = b[4] - b[1];
+        double dz = b[5] - b[2];
+        double longest = Math.max(dx, Math.max(dy, dz));
+        double shortest = Math.min(dx, Math.min(dy, dz));
+        // The knot is a cube at the lane point. Arms already pass through that point, so drawing the cube
+        // leaves a square collar around the round conductor. Skip it.
+        if (Math.abs(dx - dy) < 0.05 && Math.abs(dy - dz) < 0.05) {
+            return;
+        }
+        // Arms become octagonal insulated conductors. A lane near one edge makes the arm toward that edge
+        // only a little longer than it is thick, so the length test stays loose.
+        if (longest > shortest * 1.15 && longest > 1.2) {
+            prism(pose, consumer, light, b, color);
+            return;
+        }
+        box(pose, consumer, light, b, color);
+    }
+
+    private static void prism(PoseStack.Pose pose, VertexConsumer consumer, int light, double[] b, int color) {
+        int axis = 0;
+        double dx = b[3] - b[0];
+        double dy = b[4] - b[1];
+        double dz = b[5] - b[2];
+        if (dy >= dx && dy >= dz) {
+            axis = 1;
+        } else if (dz >= dx && dz >= dy) {
+            axis = 2;
+        }
+        int u = (axis + 1) % 3;
+        int v = (axis + 2) % 3;
+        double cu = (b[u] + b[u + 3]) / 2.0;
+        double cv = (b[v] + b[v + 3]) / 2.0;
+        double ru = (b[u + 3] - b[u]) / 2.0;
+        double rv = (b[v + 3] - b[v]) / 2.0;
+        double radius = Math.min(ru, rv);
+        double[][] ring = new double[8][2];
+        for (int i = 0; i < 8; i++) {
+            double ang = Math.toRadians(22.5 + i * 45.0);
+            ring[i][0] = cu + radius * Math.cos(ang);
+            ring[i][1] = cv + radius * Math.sin(ang);
+        }
+        int r = (color >> 16) & 255;
+        int g = (color >> 8) & 255;
+        int bl = color & 255;
+        double a0 = b[axis];
+        double a1 = b[axis + 3];
+        for (int i = 0; i < 8; i++) {
+            int j = (i + 1) % 8;
+            double[] p0 = point(axis, a0, u, ring[i][0], v, ring[i][1]);
+            double[] p1 = point(axis, a1, u, ring[i][0], v, ring[i][1]);
+            double[] p2 = point(axis, a1, u, ring[j][0], v, ring[j][1]);
+            double[] p3 = point(axis, a0, u, ring[j][0], v, ring[j][1]);
+            double midU = (ring[i][0] + ring[j][0]) / 2.0 - cu;
+            double midV = (ring[i][1] + ring[j][1]) / 2.0 - cv;
+            float[] n = new float[3];
+            n[u] = (float) midU;
+            n[v] = (float) midV;
+            double lift = 0.62 + 0.38 * Math.max(0.0, n[1] / Math.max(radius, 0.001));
+            if (axis == 1) {
+                lift = 0.55 + 0.35 * (i / 7.0);
+            }
+            int rr = clamp(r * lift);
+            int gg = clamp(g * lift);
+            int bb = clamp(bl * lift);
+            float v0 = i / 8.0f;
+            float v1 = (i + 1) / 8.0f;
+            face(pose, consumer, light, rr, gg, bb, n[0], n[1], n[2], p0, p1, p2, p3, 0.0f, v0, 1.0f, v1);
+            face(pose, consumer, light, rr, gg, bb, -n[0], -n[1], -n[2], p0, p3, p2, p1, 0.0f, v0, 1.0f, v1);
+        }
+    }
+
+    private static double[] point(int axis, double along, int u, double uu, int v, double vv) {
+        double[] p = new double[3];
+        p[axis] = along / 16.0;
+        p[u] = uu / 16.0;
+        p[v] = vv / 16.0;
+        return p;
+    }
+
+    private static int clamp(double value) {
+        return (int) Math.max(0, Math.min(255, Math.round(value)));
+    }
+
+    private static void face(PoseStack.Pose pose, VertexConsumer consumer, int light, int r, int g, int b,
+                             float nx, float ny, float nz, double[] a, double[] c, double[] d, double[] e,
+                             float u0, float v0, float u1, float v1) {
+        vertex(pose, consumer, light, r, g, b, nx, ny, nz, (float) a[0], (float) a[1], (float) a[2], u0, v0);
+        vertex(pose, consumer, light, r, g, b, nx, ny, nz, (float) c[0], (float) c[1], (float) c[2], u1, v0);
+        vertex(pose, consumer, light, r, g, b, nx, ny, nz, (float) d[0], (float) d[1], (float) d[2], u1, v1);
+        vertex(pose, consumer, light, r, g, b, nx, ny, nz, (float) e[0], (float) e[1], (float) e[2], u0, v1);
+    }
+
+    private static void box(PoseStack.Pose pose, VertexConsumer consumer, int light, double[] b, int color) {
         float x0 = (float) (b[0] / 16.0);
         float y0 = (float) (b[1] / 16.0);
         float z0 = (float) (b[2] / 16.0);

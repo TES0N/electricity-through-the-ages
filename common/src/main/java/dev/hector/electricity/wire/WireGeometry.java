@@ -18,26 +18,30 @@ public final class WireGeometry {
     private WireGeometry() {
     }
 
+    /** Floor positions in the XZ plane. Each lane keeps its own spot, so corners do not cross. */
     private static final double[][] LANE_POINTS = {
-            {5, 5, 5},
-            {11, 5, 11},
-            {5, 11, 11},
-            {11, 11, 5}
+            {3.0, 0, 3.0},
+            {6.4, 0, 6.4},
+            {9.6, 0, 9.6},
+            {13.0, 0, 13.0}
     };
 
     public static double[] point(int lane, WireGauge gauge) {
+        double h = half(gauge);
         if (gauge == WireGauge.HIGH) {
-            return new double[] {8, 8, 8};
+            return new double[] {8, h, 8};
         }
-        return LANE_POINTS[Math.floorMod(lane, LANE_POINTS.length)].clone();
+        double[] p = LANE_POINTS[Math.floorMod(lane, LANE_POINTS.length)].clone();
+        p[1] = h;
+        return p;
     }
 
     /** Half the wire's thickness in pixels. Thicker insulation for higher voltage. */
     public static double half(WireGauge gauge) {
         return switch (gauge) {
-            case LOW -> 1.25;
-            case MEDIUM -> 2.25;
-            case HIGH -> 3.5;
+            case LOW -> 0.8;
+            case MEDIUM -> 1.55;
+            case HIGH -> 2.6;
         };
     }
 
@@ -76,9 +80,9 @@ public final class WireGeometry {
             double[] box = {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h, p[2] + h};
             int axis = direction.getAxis().ordinal();
             if (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
-                box[axis + 3] = 16;
+                box[axis + 3] = 16.04;
             } else {
-                box[axis] = 0;
+                box[axis] = -0.04;
             }
             boxes.add(box);
         }

@@ -273,6 +273,17 @@ final class WiringProbe {
         return report(lines, running(mixed), "a legacy 0.6 DC cable joins new + and - wires", mixed);
     }
 
+
+    private static net.minecraft.world.level.block.state.BlockState ghostBlock(net.minecraft.world.entity.Display.BlockDisplay display) {
+        try {
+            var method = net.minecraft.world.entity.Display.BlockDisplay.class.getDeclaredMethod("getBlockState");
+            method.setAccessible(true);
+            return (net.minecraft.world.level.block.state.BlockState) method.invoke(display);
+        } catch (ReflectiveOperationException error) {
+            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        }
+    }
+
     private static boolean ghosts(ServerLevel level, List<String> lines) {
         BlockPos controller = new BlockPos(8, 84, 180);
         // Ghosts live in entity-ticking chunks, which is where a player is anyway.
@@ -284,13 +295,45 @@ final class WiringProbe {
         String message = dev.hector.electricity.multiblock.Multiblocks.inspect(level, controller, "steam_turbine");
         int parts = dev.hector.electricity.engine.Structures.layout("steam_turbine").size();
         int shown = dev.hector.electricity.multiblock.GhostOutline.lastSummoned;
+        int solid = 0;
+        int ghostsSeen = 0;
+        for (net.minecraft.world.entity.Display.BlockDisplay display : level.getEntitiesOfClass(
+                net.minecraft.world.entity.Display.BlockDisplay.class,
+                new net.minecraft.world.phys.AABB(controller).inflate(16))) {
+            if (display.isAlive() && display.entityTags().contains(dev.hector.electricity.multiblock.GhostOutline.TAG)) {
+                ghostsSeen++;
+                if (!ghostBlock(display).isAir()) {
+                    solid++;
+                }
+            }
+        }
+        int commanded = countGhosts(level);
+        int stored = 0;
+        int storedSolid = 0;
+        int blue = 0;
+        int red = 0;
+        for (var display : dev.hector.electricity.multiblock.GhostOutline.spawnedGhosts(level)) {
+            stored++;
+            if (!ghostBlock(display).isAir()) {
+                storedSolid++;
+            }
+            int glow = glowColor(display);
+            if (glow == 0x40E0FF) {
+                blue++;
+            }
+            if (glow == 0xFF3030) {
+                red++;
+            }
+        }
         boolean ok = message.contains("Outlines show") && message.contains("1 wrong") && shown == parts
-                && dev.hector.electricity.multiblock.GhostOutline.active() > 0;
+                && dev.hector.electricity.multiblock.GhostOutline.active() > 0
+                && stored == parts && storedSolid == parts
+                && blue > 0 && red > 0;
         // Asking again replaces the outlines instead of stacking more.
         dev.hector.electricity.multiblock.Multiblocks.inspect(level, controller, "steam_turbine");
         int again = dev.hector.electricity.multiblock.GhostOutline.lastSummoned;
         ok &= again == parts;
-        lines.add((ok ? "PASS" : "FAIL") + " ghost outlines: " + shown + " of " + parts + " parts summoned, again=" + again + " message=" + message
+        lines.add((ok ? "PASS" : "FAIL") + " ghost outlines: " + shown + " of " + parts + " parts summoned, solid=" + solid + "/" + ghostsSeen + " stored=" + storedSolid + "/" + stored + " blue=" + blue + " red=" + red + " commanded=" + commanded + " tagged=" + ghostCount(level) + " displays=" + displays(level) + ", again=" + again + " message=" + message
                 + (dev.hector.electricity.multiblock.GhostOutline.lastError.isEmpty() ? "" : " error=" + dev.hector.electricity.multiblock.GhostOutline.lastError));
         return ok;
     }
@@ -348,5 +391,49 @@ final class WiringProbe {
         lines.add((file && keys && defaults ? "PASS" : "FAIL") + " config file " + ElectricityConfig.path()
                 + " written with the 0.6.0 defaults");
         return file && keys && defaults;
+    }
+
+    private static int countGhosts(ServerLevel level) {
+        int[] count = {0};
+        var source = level.getServer().createCommandSourceStack().withLevel(level).withSuppressedOutput();
+        level.getServer().getCommands().performPrefixedCommand(source, "execute if entity @e[type=minecraft:block_display,tag=etta_ghost]");
+        // The command result is not returned by performPrefixedCommand, so count through the entity manager if visible,
+        // and otherwise trust the selector by scanning loaded chunks.
+        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
+            if (entity instanceof net.minecraft.world.entity.Display.BlockDisplay display
+                    && display.entityTags().contains(dev.hector.electricity.multiblock.GhostOutline.TAG)) {
+                count[0]++;
+            }
+        }
+        return count[0] == 0 ? lastCommandCount(level) : count[0];
+    }
+
+    private static int lastCommandCount(ServerLevel level) {
+        int[] found = {0};
+        net.minecraft.commands.CommandSource sink = new net.minecraft.commands.CommandSource() {
+            @Override public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                String text = message.getString();
+                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("([0-9]+)").matcher(text);
+                if (matcher.find()) {
+                    found[0] = Integer.parseInt(matcher.group(1));
+                }
+            }
+            @Override public boolean acceptsSuccess() { return true; }
+            @Override public boolean acceptsFailure() { return true; }
+            @Override public boolean shouldInformAdmins() { return false; }
+        };
+        var source = level.getServer().createCommandSourceStack().withSource(sink).withLevel(level);
+        level.getServer().getCommands().performPrefixedCommand(source, "execute if entity @e[type=minecraft:block_display,tag=etta_ghost]");
+        return found[0];
+    }
+
+    private static int glowColor(net.minecraft.world.entity.Display display) {
+        try {
+            var method = net.minecraft.world.entity.Display.class.getDeclaredMethod("getGlowColorOverride");
+            method.setAccessible(true);
+            return (Integer) method.invoke(display);
+        } catch (ReflectiveOperationException error) {
+            return -1;
+        }
     }
 }

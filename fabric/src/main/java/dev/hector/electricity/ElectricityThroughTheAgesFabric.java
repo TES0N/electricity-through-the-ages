@@ -5,8 +5,6 @@ import dev.hector.electricity.network.ElectricityLevelPayload;
 import dev.hector.electricity.progress.LevelSync;
 import dev.hector.electricity.registry.ModContent;
 import dev.hector.electricity.registry.ModMenus;
-import dev.hector.electricity.test.EndToEndProbe;
-import dev.hector.electricity.test.VisualProbe;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -46,13 +44,13 @@ public final class ElectricityThroughTheAgesFabric implements ModInitializer {
         ModMenus.create();
         ModMenus.MENUS.forEach((name, menu) -> Registry.register(BuiltInRegistries.MENU, ModContent.id(name), menu));
         ModMenus.MACHINES.forEach((name, menu) -> Registry.register(BuiltInRegistries.MENU, ModContent.id(name), menu));
-        PayloadTypeRegistry.clientboundPlay().register(ElectricityLevelPayload.TYPE, ElectricityLevelPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ElectricityLevelPayload.PACKET_TYPE, ElectricityLevelPayload.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> LevelSync.send(handler.player));
-        ServerLifecycleEvents.SERVER_STARTED.register(EndToEndProbe::onStarted);
-        ServerLifecycleEvents.SERVER_STARTED.register(VisualProbe::onStarted);
-        ServerTickEvents.END_SERVER_TICK.register(EndToEndProbe::onTick);
+        ServerLifecycleEvents.SERVER_STARTED.register(dev.hector.electricity.ProbeHooks::serverStarted);
+        
+        ServerTickEvents.END_SERVER_TICK.register(dev.hector.electricity.ProbeHooks::serverTick);
         ServerTickEvents.END_SERVER_TICK.register(dev.hector.electricity.multiblock.GhostOutline::tick);
-        ServerTickEvents.END_SERVER_TICK.register(VisualProbe::onTick);
+        
 
         ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature> ore = ResourceKey.create(Registries.PLACED_FEATURE, ModContent.id("voltaite_ore"));
         ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature> deep = ResourceKey.create(Registries.PLACED_FEATURE, ModContent.id("deepslate_voltaite_ore"));

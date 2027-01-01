@@ -16,7 +16,7 @@ public final class NeoForgeClient {
             }
         });
         ClientProgress.setListener(ClientAccess::refreshHandbook);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post event) -> ClientCheck.tick());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post event) -> dev.hector.electricity.ProbeHooks.clientTick());
         ClientAccess.setHandbookOpener(HandbookOpener::open);
     }
 

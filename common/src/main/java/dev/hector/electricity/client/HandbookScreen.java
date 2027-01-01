@@ -119,7 +119,7 @@ public class HandbookScreen extends Screen {
         right = left + panelWidth;
         top = 6;
         bottom = height - 6;
-        sidebarRight = left + Math.max(100, Math.min(150, panelWidth * 28 / 100));
+        sidebarRight = left + Math.max(120, Math.min(190, panelWidth * 36 / 100));
         int searchWidth = Math.min(120, Math.max(70, panelWidth / 4));
         search = new EditBox(font, right - searchWidth - 8, top + 6, searchWidth, 14, Component.literal("Search"));
         search.setHint(Component.literal("Search\u2026").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
@@ -281,6 +281,10 @@ public class HandbookScreen extends Screen {
         } else if (widget.startsWith("recipes:")) {
             cursor = drawRecipes(graphics, Integer.parseInt(widget.substring(8)), x0, cursor, x1, bodyTop, bodyBottom);
             lines = List.of();
+        } else if (widget.equals("wires")) {
+            cursor = drawWireDiagram(graphics, x0, cursor, x1);
+        } else if (widget.equals("generators")) {
+            cursor = drawGeneratorDiagram(graphics, x0, cursor, x1);
         }
         for (String line : lines) {
             List<FormattedCharSequence> wrapped = font.split(Component.literal(line), x1 - x0 - 10);
@@ -569,5 +573,46 @@ public class HandbookScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    private int drawWireDiagram(GuiGraphicsExtractor graphics, int x0, int y, int x1) {
+        graphics.fill(x0, y, x1, y + 78, 0xFF151C25);
+        graphics.outline(x0, y, x1 - x0, 78, Ui.LINE);
+        int[] colors = {0xFFC62F2B, 0xFF1B1B1F, 0xFF7B4A22, 0xFF232326, 0xFFC5C9CE, 0xFF2C67C9};
+        String[] labels = {"DC +", "DC -", "L1", "L2", "L3", "N"};
+        for (int i = 0; i < colors.length; i++) {
+            int x = x0 + 8 + i * 28;
+            graphics.fill(x, y + 8, x + 22, y + 14, colors[i]);
+            graphics.fill(x, y + 8, x + 22, y + 9, 0x66FFFFFF);
+            graphics.text(font, labels[i], x, y + 17, Ui.TEXT, false);
+        }
+        graphics.text(font, "4 thin", x0 + 8, y + 34, Ui.MUTED, false);
+        graphics.text(font, "2 medium", x0 + 62, y + 34, Ui.MUTED, false);
+        graphics.text(font, "1 thick", x0 + 128, y + 34, Ui.MUTED, false);
+        for (int i = 0; i < 4; i++) {
+            graphics.fill(x0 + 8 + i * 8, y + 48, x0 + 12 + i * 8, y + 68, 0xFFC62F2B);
+        }
+        graphics.fill(x0 + 62, y + 46, x0 + 70, y + 70, 0xFF7B4A22);
+        graphics.fill(x0 + 76, y + 46, x0 + 84, y + 70, 0xFF2C67C9);
+        graphics.fill(x0 + 128, y + 44, x0 + 142, y + 72, 0xFFC5C9CE);
+        return y + 84;
+    }
+
+    private int drawGeneratorDiagram(GuiGraphicsExtractor graphics, int x0, int y, int x1) {
+        graphics.fill(x0, y, x1, y + 52, 0xFF151C25);
+        graphics.outline(x0, y, x1 - x0, 52, Ui.LINE);
+        graphics.fill(x0 + 8, y + 14, x0 + 48, y + 40, 0xFF6E4A2A);
+        graphics.text(font, "Gen", x0 + 16, y + 22, Ui.TEXT, false);
+        graphics.fill(x0 + 48, y + 25, x0 + 78, y + 29, 0xFF7B4A22);
+        graphics.fill(x0 + 78, y + 10, x0 + 112, y + 42, 0xFF3E4A58);
+        graphics.text(font, "Step", x0 + 84, y + 16, Ui.TEXT, false);
+        graphics.text(font, "up", x0 + 88, y + 26, Ui.TEXT, false);
+        graphics.fill(x0 + 112, y + 25, x0 + 146, y + 29, 0xFFC5C9CE);
+        graphics.fill(x0 + 146, y + 10, x0 + 180, y + 42, 0xFF3E4A58);
+        graphics.text(font, "Step", x0 + 152, y + 16, Ui.TEXT, false);
+        graphics.text(font, "down", x0 + 150, y + 26, Ui.TEXT, false);
+        graphics.fill(x0 + 180, y + 25, x0 + 206, y + 29, 0xFF2C67C9);
+        graphics.text(font, "Load", x0 + 208, y + 22, Ui.TEXT, false);
+        return y + 58;
     }
 }

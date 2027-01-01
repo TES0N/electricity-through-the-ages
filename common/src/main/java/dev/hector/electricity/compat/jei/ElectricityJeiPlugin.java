@@ -56,7 +56,7 @@ public final class ElectricityJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         for (var entry : STATION_TYPES.entrySet()) {
-            registration.addRecipes(entry.getValue(), RecipeCatalog.forStation(entry.getKey()));
+            registration.addRecipes(entry.getValue(), RecipeCatalog.forStation(dev.hector.electricity.registry.ModContent.stationName(entry.getKey())));
         }
         registration.addRecipes(MULTIBLOCK, Structures.GUIDES);
         for (WireGauge gauge : WireGauge.values()) {

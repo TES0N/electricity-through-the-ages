@@ -78,7 +78,7 @@ public final class Handbook {
                 "Several wires share one block. Each wire joins only the same wire in the same lane of the next block, so wires side by side never short.",
                 "Right-click with a wire to add it. Wire cutters, or sneaking with an empty hand, take one wire back out. Breaking the block drops them all.",
                 "Old cables from 0.6 still work as legacy bundled cables. Breaking one gives back the separate wires."
-        )));
+        )).withWidget("wires"));
         pages.add(new Page("Wire thickness", List.of(
                 "Thicker insulation stands more voltage, so thicker wire takes more room.",
                 "Low voltage, up to 1,000 V: thin. Four wires fit in one block. From the first sources and DC age.",
@@ -86,7 +86,7 @@ public final class Handbook {
                 "High voltage, over 5,000 V: the thickest. One fills a block. From the conversion age, for step-up transmission and HVDC.",
                 "A wire on a line above its rating fails, and its network stops until you swap in thicker wire.",
                 "Thicker wire also carries more current and loses less power over distance."
-        )));
+        )).withWidget("wires"));
         pages.add(new Page("Power conversion", List.of(
                 "Step-up transformer, three-phase: raises the line voltage. The engineer's hammer picks 1:2, 1:5, or 1:10. Higher ratios lose less over distance but need thicker wire.",
                 "Step-down transformer and AC distribution panel: three-phase down to single-phase for homes.",
@@ -95,7 +95,7 @@ public final class Handbook {
                 "Rectifier: single-phase AC to DC. Inverter: DC to single-phase AC. Rotary converter: either way, less efficiently.",
                 "DC-DC converter: holds DC at 12, 24, 48, 120, or 240 V. The engineer's hammer picks the voltage.",
                 "HVDC converter: bridges a three-phase line and DC. Each conversion loses about 8 percent."
-        ), "Generators & Power", "step_up_transformer", List.of()));
+        ), "Generators & Power", "step_up_transformer", List.of()).withWidget("generators"));
         pages.add(new Page("Voltage levels", List.of(
                 "Low voltage: up to 120 V. Piles, batteries, lamps, motors, household machines.",
                 "Medium voltage: about 1,000 V. Local AC distribution and factory lines.",
@@ -166,7 +166,7 @@ public final class Handbook {
                     lines.add(generator.history());
                 }
             }
-            pages.add(new Page(familyName(family) + " generators", lines));
+            pages.add(new Page(familyName(family) + " generators", lines).withWidget("generators"));
         }
 
         pages.add(new Page("Building multiblocks", List.of(

@@ -29,6 +29,26 @@ public final class BlockModels {
 
     /** One cuboid in model pixels, 0 to 16. A null face is not drawn. */
     public record Box(float[] from, float[] to, Face[] faces) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Box box
+                    && java.util.Arrays.equals(from, box.from)
+                    && java.util.Arrays.equals(to, box.to)
+                    && java.util.Arrays.equals(faces, box.faces);
+        }
+
+        @Override
+        public int hashCode() {
+            int result = java.util.Arrays.hashCode(from);
+            result = 31 * result + java.util.Arrays.hashCode(to);
+            result = 31 * result + java.util.Arrays.hashCode(faces);
+            return result;
+        }
+
+        @Override
+        public String toString() {
+            return "Box" + java.util.Arrays.toString(from) + java.util.Arrays.toString(to);
+        }
     }
 
     public record Model(List<Box> boxes, boolean fullCube, List<String> problems) {

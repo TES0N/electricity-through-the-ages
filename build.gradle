@@ -5,3 +5,18 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.151' apply false
     id 'net.minecraftforge.gradle' version '[7.0.17,8)' apply false
 }
+
+
+tasks.register("resolveAndLockAll") {
+    notCompatibleWithConfigurationCache("Filters configurations at execution time")
+    doFirst {
+        if (!gradle.startParameter.writeDependencyLocks) {
+            throw new GradleException("Run with --write-locks")
+        }
+    }
+    doLast {
+        subprojects.each { project ->
+            project.configurations.findAll { it.canBeResolved }.each { it.resolve() }
+        }
+    }
+}

@@ -25,7 +25,7 @@ public final class ForgeNetwork {
                 .payloadChannel()
                 .protocol(NetworkProtocol.PLAY)
                 .clientbound()
-                .add(ElectricityLevelPayload.TYPE, ElectricityLevelPayload.CODEC, (payload, context) -> {
+                .add(ElectricityLevelPayload.PACKET_TYPE, ElectricityLevelPayload.CODEC, (payload, context) -> {
                     context.enqueueWork(() -> {
                         if (FMLEnvironment.dist == Dist.CLIENT) {
                             dev.hector.electricity.client.ForgeClient.acceptLevel(payload.level());

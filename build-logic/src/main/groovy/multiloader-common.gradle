@@ -114,3 +114,28 @@ publishing {
         }
     }
 }
+
+
+// Release jars omit the debug probes. Tests merge the probes jar back in.
+tasks.named('jar', Jar) {
+    exclude 'dev/hector/electricity/test/**'
+    exclude 'dev/hector/electricity/client/ClientCheck.class'
+    exclude 'dev/hector/electricity/client/ClientCheck$*.class'
+    exclude 'dev/hector/electricity/client/guide/GuideCheck.class'
+    exclude 'dev/hector/electricity/client/guide/GuideCheck$*.class'
+}
+
+tasks.register('probesJar', Jar) {
+    archiveClassifier = 'probes'
+    from(sourceSets.main.output) {
+        include 'dev/hector/electricity/test/**'
+        include 'dev/hector/electricity/client/ClientCheck.class'
+        include 'dev/hector/electricity/client/ClientCheck$*.class'
+        include 'dev/hector/electricity/client/guide/GuideCheck.class'
+        include 'dev/hector/electricity/client/guide/GuideCheck$*.class'
+    }
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}

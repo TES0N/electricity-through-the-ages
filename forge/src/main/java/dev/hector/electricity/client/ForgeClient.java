@@ -16,7 +16,7 @@ public final class ForgeClient {
             }
         });
         ClientProgress.setListener(ClientAccess::refreshHandbook);
-        net.minecraftforge.event.TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientCheck.tick());
+        net.minecraftforge.event.TickEvent.ClientTickEvent.Post.BUS.addListener(event -> dev.hector.electricity.ProbeHooks.clientTick());
         ClientAccess.setHandbookOpener(HandbookOpener::open);
     }
 

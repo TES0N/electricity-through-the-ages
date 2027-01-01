@@ -40,7 +40,7 @@ public final class ModMenus {
             );
             MENUS.put(blockId, holder[0]);
         }
-        for (int slots = 1; slots <= machines().length; slots++) {
+        for (int slots = 1; slots <= machineIds().length; slots++) {
             int size = slots;
             MenuType<MachineMenu>[] holder = new MenuType[1];
             holder[0] = new MenuType<>(
@@ -53,10 +53,10 @@ public final class ModMenus {
 
     /** The menu for a machine with this many slots. */
     public static String machineMenu(int slots) {
-        return machines()[slots - 1];
+        return machineIds()[slots - 1];
     }
 
-    public static String[] machines() {
+    public static String[] machineIds() {
         return new String[] {"fuel_machine", "processing_machine"};
     }
 

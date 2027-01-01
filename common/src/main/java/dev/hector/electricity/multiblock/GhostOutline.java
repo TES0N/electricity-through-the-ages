@@ -22,6 +22,7 @@ import java.util.Map;
 public final class GhostOutline {
     public static final int TICKS = 100;
     public static final String TAG = "etta_ghost";
+    private static final java.util.List<net.minecraft.world.entity.Display.BlockDisplay> SPAWNED = new java.util.ArrayList<>();
     private static final int MAX_PARTS = 96;
     private static final int CYAN = 0x40E0FF;
     private static final int RED = 0xFF3030;
@@ -93,9 +94,13 @@ public final class GhostOutline {
     }
 
     private static void summon(ServerLevel level, BlockPos pos, String block, float scale, int color, String tag) {
+        if (spawnDisplay(level, pos, block, scale, color, tag)) {
+            lastSummoned++;
+            return;
+        }
         float offset = (1.0f - scale) / 2.0f;
         String command = String.format(java.util.Locale.ROOT,
-                "summon minecraft:block_display %d %d %d {block_state:{Name:\"%s\"},"
+                "summon minecraft:block_display %d %d %d {block_state:{id:\"%s\"},"
                         + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
                         + "translation:[%.3ff,%.3ff,%.3ff],scale:[%.3ff,%.3ff,%.3ff]},"
                         + "Glowing:1b,glow_color_override:%d,brightness:{sky:15,block:15},Tags:[\"%s\",\"%s\"]}",
@@ -177,5 +182,89 @@ public final class GhostOutline {
     /** Ghosts still shown, for tests. */
     public static int active() {
         return SHOWN.size();
+    }
+
+    private static boolean spawnDisplay(ServerLevel level, BlockPos pos, String block, float scale, int color, String tag) {
+        try {
+            var id = net.minecraft.resources.Identifier.parse(block);
+            var state = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(id).defaultBlockState();
+            var display = new net.minecraft.world.entity.Display.BlockDisplay(net.minecraft.world.entity.EntityTypes.BLOCK_DISPLAY, level);
+            display.setPos(pos.getX(), pos.getY(), pos.getZ());
+            var setter = net.minecraft.world.entity.Display.BlockDisplay.class.getDeclaredMethod("setBlockState", net.minecraft.world.level.block.state.BlockState.class);
+            setter.setAccessible(true);
+            setter.invoke(display, state);
+            display.addTag(TAG);
+            display.addTag(tag);
+            display.setGlowingTag(true);
+            setGlowColor(display, color);
+            float offset = (1.0f - scale) / 2.0f;
+            setTransformation(display, new com.mojang.math.Transformation(
+                    new org.joml.Vector3f(offset, offset, offset),
+                    new org.joml.Quaternionf(),
+                    new org.joml.Vector3f(scale, scale, scale),
+                    new org.joml.Quaternionf()));
+            boolean added = level.addFreshEntity(display);
+            if (added) {
+                SPAWNED.add(display);
+            }
+            lastError = "added=" + added + " alive=" + display.isAlive() + " removed=" + display.isRemoved();
+            return added;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            lastError = String.valueOf(error);
+            return false;
+        }
+    }
+
+    private static void setTransformation(net.minecraft.world.entity.Display display, com.mojang.math.Transformation transformation) throws ReflectiveOperationException {
+        var method = net.minecraft.world.entity.Display.class.getDeclaredMethod("setTransformation", com.mojang.math.Transformation.class);
+        method.setAccessible(true);
+        method.invoke(display, transformation);
+    }
+
+    private static void setGlowColor(net.minecraft.world.entity.Display display, int color) {
+        try {
+            var method = net.minecraft.world.entity.Display.class.getDeclaredMethod("setGlowColorOverride", int.class);
+            method.setAccessible(true);
+            method.invoke(display, color);
+        } catch (ReflectiveOperationException ignored) {
+        }
+    }
+
+    /** Displays spawned for outlines that are still in the level, including chunks the entity query skips. */
+    public static java.util.List<net.minecraft.world.entity.Display.BlockDisplay> spawnedGhosts(ServerLevel level) {
+        java.util.List<net.minecraft.world.entity.Display.BlockDisplay> found = new java.util.ArrayList<>();
+        SPAWNED.removeIf(display -> display.isRemoved() || !display.isAlive());
+        for (var display : SPAWNED) {
+            if (display.level() == level && !display.isRemoved() && display.isAlive()
+                    && display.entityTags().contains(TAG) && storedInLevel(level, display)) {
+                found.add(display);
+            }
+        }
+        return found;
+    }
+
+    private static boolean storedInLevel(ServerLevel level, net.minecraft.world.entity.Entity entity) {
+        try {
+            var managerField = net.minecraft.server.level.ServerLevel.class.getDeclaredField("entityManager");
+            managerField.setAccessible(true);
+            Object manager = managerField.get(level);
+            var storageField = manager.getClass().getDeclaredField("sectionStorage");
+            storageField.setAccessible(true);
+            Object storage = storageField.get(manager);
+            var sectionsField = storage.getClass().getDeclaredField("sections");
+            sectionsField.setAccessible(true);
+            var sections = (java.util.Map<?, ?>) sectionsField.get(storage);
+            for (Object section : sections.values()) {
+                var getEntities = section.getClass().getMethod("getEntities");
+                Object stream = getEntities.invoke(section);
+                boolean present = ((java.util.stream.Stream<?>) stream).anyMatch(candidate -> candidate == entity);
+                if (present) {
+                    return true;
+                }
+            }
+        } catch (ReflectiveOperationException error) {
+            return false;
+        }
+        return false;
     }
 }

@@ -11,11 +11,11 @@ public final class ElectricityThroughTheAgesFabricClient implements ClientModIni
     public void onInitializeClient() {
         ClientMenus.register();
         ClientProgress.setListener(ClientAccess::refreshHandbook);
-        ClientPlayNetworking.registerGlobalReceiver(ElectricityLevelPayload.TYPE, (payload, context) ->
+        ClientPlayNetworking.registerGlobalReceiver(ElectricityLevelPayload.PACKET_TYPE, (payload, context) ->
                 context.client().execute(() -> ClientProgress.accept(payload.level()))
         );
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientProgress.clear());
-        ClientTickEvents.END_CLIENT_TICK.register(client -> ClientCheck.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> dev.hector.electricity.ProbeHooks.clientTick());
         ClientAccess.setHandbookOpener(HandbookOpener::open);
     }
 }

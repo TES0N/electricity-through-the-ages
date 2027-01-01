@@ -161,7 +161,18 @@ class Server:
 def use_jar(home, jar):
     for old in (home / "mods").glob(f"{MOD}-*.jar"):
         old.unlink()
-    shutil.copy(jar, home / "mods")
+    dest = home / "mods" / Path(jar).name
+    shutil.copy(jar, dest)
+    # Release jars omit the probes. Put them back for the built-in server test.
+    probes = Path(jar).with_name(Path(jar).name.replace(".jar", "-probes.jar"))
+    if probes.exists():
+        import zipfile
+        with zipfile.ZipFile(dest, "a") as out, zipfile.ZipFile(probes) as src:
+            existing = set(out.namelist())
+            for info in src.infolist():
+                if info.filename.endswith("/") or info.filename in existing:
+                    continue
+                out.writestr(info, src.read(info.filename))
 
 
 def probe(command, home, label, flags=()):

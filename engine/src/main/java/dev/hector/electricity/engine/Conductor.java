@@ -11,7 +11,7 @@ public enum Conductor {
     DC_NEGATIVE("dc_negative", "DC negative (-)", "-", 0xFF1B1B1F, 0),
     LINE_1("ac_line_1", "AC line L1", "L1", 0xFF7B4A22, 0),
     LINE_2("ac_line_2", "AC line L2", "L2", 0xFF232326, 0xFFE8E8E8),
-    LINE_3("ac_line_3", "AC line L3", "L3", 0xFF8C9095, 0),
+    LINE_3("ac_line_3", "AC line L3", "L3", 0xFFC5C9CE, 0),
     NEUTRAL("ac_neutral", "AC neutral (N)", "N", 0xFF2C67C9, 0);
 
     private final String id;

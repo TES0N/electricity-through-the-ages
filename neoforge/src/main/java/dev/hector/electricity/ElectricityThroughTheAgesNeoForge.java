@@ -5,8 +5,6 @@ import dev.hector.electricity.network.ElectricityLevelPayload;
 import dev.hector.electricity.progress.LevelSync;
 import dev.hector.electricity.registry.ModContent;
 import dev.hector.electricity.registry.ModMenus;
-import dev.hector.electricity.test.EndToEndProbe;
-import dev.hector.electricity.test.VisualProbe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -49,7 +47,7 @@ public final class ElectricityThroughTheAgesNeoForge {
                 return ModMenus.MENUS.get(name);
             });
         }
-        for (String name : ModMenus.machines()) {
+        for (String name : ModMenus.machineIds()) {
             menus.register(name, () -> {
                 ModMenus.create();
                 return ModMenus.MACHINES.get(name);
@@ -74,7 +72,7 @@ public final class ElectricityThroughTheAgesNeoForge {
         tabs.register(modBus);
         menus.register(modBus);
         modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) -> event.registrar("1").playToClient(
-                ElectricityLevelPayload.TYPE,
+                ElectricityLevelPayload.PACKET_TYPE,
                 ElectricityLevelPayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.getDist() == Dist.CLIENT) {
@@ -87,11 +85,9 @@ public final class ElectricityThroughTheAgesNeoForge {
                 LevelSync.send(player);
             }
         });
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> EndToEndProbe.onStarted(event.getServer()));
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> VisualProbe.onStarted(event.getServer()));
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> EndToEndProbe.onTick(event.getServer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> dev.hector.electricity.ProbeHooks.serverStarted(event.getServer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> dev.hector.electricity.ProbeHooks.serverTick(event.getServer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> dev.hector.electricity.multiblock.GhostOutline.tick(event.getServer()));
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> VisualProbe.onTick(event.getServer()));
         modBus.addListener((FMLCommonSetupEvent event) -> ModContent.bindElectricalType(electrical.get()));
         modBus.addListener((FMLCommonSetupEvent event) -> ModContent.bindWireType(wires.get()));
 

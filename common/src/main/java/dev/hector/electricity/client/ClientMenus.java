@@ -62,7 +62,7 @@ public final class ClientMenus {
             }
             ready++;
         }
-        for (String name : ModMenus.machines()) {
+        for (String name : ModMenus.machineIds()) {
             if (BuiltInRegistries.MENU.getValue(ModContent.id(name)) == null) {
                 continue;
             }
@@ -72,7 +72,7 @@ public final class ClientMenus {
             }
             ready++;
         }
-        registered = ready == ModMenus.stations().length + ModMenus.machines().length;
+        registered = ready == ModMenus.stations().length + ModMenus.machineIds().length;
     }
 
     private static boolean rendererRegistered;
@@ -114,7 +114,7 @@ public final class ClientMenus {
                 return false;
             }
         }
-        for (String name : ModMenus.machines()) {
+        for (String name : ModMenus.machineIds()) {
             ResourceKey<MenuScreens.ScreenConstructor<?, ?>> key = ResourceKey.create(ClientRegistries.MENU_SCREEN, ModContent.id(name));
             if (BuiltInClientRegistries.MENU_SCREEN.getValue(key) == null) {
                 return false;
