@@ -715,7 +715,7 @@ public class ElectricalBlockEntity extends BlockEntity {
             if (saving.contains(node)) {
                 reading = reading + " | nothing needs power, saving fuel";
             }
-            if ((stepUp || stepDown) && solution.kind() == CurrentKind.DC) {
+            if ((id.equals("step_up_transformer") || id.equals("step_down_transformer")) && solution.kind() == CurrentKind.DC) {
                 reading = reading + " | transformers change AC only";
             }
             if (id.equals("grid_controller")) {

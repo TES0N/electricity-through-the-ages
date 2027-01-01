@@ -62,6 +62,18 @@ public final class ElectricityJadePlugin implements IWailaPlugin {
         }
     }
 
+    /** A conductor color that reads on Jade's dark tooltip: black wires (DC minus, L2) are shown light grey. */
+    static int readable(int argb) {
+        int r = argb >> 16 & 0xFF;
+        int g = argb >> 8 & 0xFF;
+        int b = argb & 0xFF;
+        int luma = (r * 299 + g * 587 + b * 114) / 1000;
+        if (luma < 60) {
+            return 0xB8B8C0;
+        }
+        return Math.min(255, r + 0x20) << 16 | Math.min(255, g + 0x20) << 8 | Math.min(255, b + 0x20);
+    }
+
     enum WireProvider implements IBlockComponentProvider {
         INSTANCE;
 
@@ -72,7 +84,7 @@ public final class ElectricityJadePlugin implements IWailaPlugin {
                     var wire = bundle.lanes().at(lane);
                     tooltip.add(Component.literal(wire.conductor().symbol() + "  " + wire.conductor().title() + ", "
                                     + wire.gauge().title().toLowerCase() + " (" + wire.gauge().ratingText() + ")")
-                            .withColor(wire.conductor().color() & 0xFFFFFF | 0x202020));
+                            .withColor(readable(wire.conductor().color())));
                 }
                 int free = bundle.lanes().choose(dev.hector.electricity.engine.WireGauge.LOW, -1) < 0 ? 0 : 1;
                 if (free == 0) {

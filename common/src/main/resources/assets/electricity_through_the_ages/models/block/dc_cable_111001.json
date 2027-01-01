@@ -28,7 +28,7 @@
           ]
         },
         "south": {
-          "texture": "#end",
+          "texture": "#side",
           "uv": [
             0,
             0,
@@ -61,8 +61,7 @@
             0,
             16,
             16
-          ],
-          "rotation": 90
+          ]
         },
         "down": {
           "texture": "#side",

@@ -61,8 +61,7 @@
             0,
             16,
             16
-          ],
-          "rotation": 90
+          ]
         },
         "down": {
           "texture": "#side",

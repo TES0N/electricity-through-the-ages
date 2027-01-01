@@ -61,36 +61,38 @@ public final class WireRenderer implements BlockEntityRenderer<WireBundleBlockEn
             return;
         }
         WireLanes lanes = bundle.lanes();
+        var all = dev.hector.electricity.wire.WireBundleBlock.bundleBoxes(bundle.getLevel(), bundle.getBlockPos(), bundle);
         for (int lane : lanes.starts()) {
             WireLanes.Wire wire = lanes.at(lane);
-            boolean[] linked = Wiring.linkedSides(bundle.getLevel(), bundle.getBlockPos(), lane, wire.conductor());
-            boolean[] drawn = WireGeometry.drawnSides(linked, bundle.axis());
-            for (double[] box : WireGeometry.boxes(lane, wire, drawn)) {
+            for (double[] box : all.getOrDefault(lane, List.of())) {
                 state.boxes.add(new Box(box, wire.conductor().color()));
-            }
-            if (wire.conductor().tracer() != 0) {
-                double[] p = WireGeometry.point(lane, wire.gauge());
-                double h = WireGeometry.half(wire.gauge());
-                for (Direction direction : Direction.values()) {
-                    if (!drawn[direction.ordinal()]) {
-                        continue;
+                if (wire.conductor().tracer() != 0) {
+                    double[] stripe = tracer(box);
+                    if (stripe != null) {
+                        state.boxes.add(new Box(stripe, wire.conductor().tracer()));
                     }
-                    // A thin stripe along the top of horizontal arms, and along the east side of vertical ones.
-                    double[] stripe = direction.getAxis() == Direction.Axis.Y
-                            ? new double[] {p[0] + h - 0.05, 0, p[2] - 0.35, p[0] + h + 0.12, 16, p[2] + 0.35}
-                            : direction.getAxis() == Direction.Axis.X
-                            ? new double[] {0, p[1] + h - 0.05, p[2] - 0.35, 16, p[1] + h + 0.12, p[2] + 0.35}
-                            : new double[] {p[0] - 0.35, p[1] + h - 0.05, 0, p[0] + 0.35, p[1] + h + 0.12, 16};
-                    int axis = direction.getAxis().ordinal();
-                    if (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
-                        stripe[axis] = p[axis];
-                    } else {
-                        stripe[axis + 3] = p[axis];
-                    }
-                    state.boxes.add(new Box(stripe, wire.conductor().tracer()));
                 }
             }
         }
+    }
+
+    /** A thin stripe along the top of a horizontal arm, or the east side of an upright one. Null for the knot. */
+    static double[] tracer(double[] b) {
+        double dx = b[3] - b[0];
+        double dy = b[4] - b[1];
+        double dz = b[5] - b[2];
+        if (Math.abs(dx - dy) < 0.05 && Math.abs(dy - dz) < 0.05) {
+            return null;
+        }
+        double cx = (b[0] + b[3]) / 2.0;
+        double cz = (b[2] + b[5]) / 2.0;
+        if (dy >= dx && dy >= dz) {
+            return new double[] {b[3] - 0.05, b[1], cz - 0.35, b[3] + 0.12, b[4], cz + 0.35};
+        }
+        if (dx >= dz) {
+            return new double[] {b[0], b[4] - 0.05, cz - 0.35, b[3], b[4] + 0.12, cz + 0.35};
+        }
+        return new double[] {cx - 0.35, b[4] - 0.05, b[2], cx + 0.35, b[4] + 0.12, b[5]};
     }
 
     @Override

@@ -119,7 +119,7 @@ public class HandbookScreen extends Screen {
         right = left + panelWidth;
         top = 6;
         bottom = height - 6;
-        sidebarRight = left + Math.max(120, Math.min(190, panelWidth * 36 / 100));
+        sidebarRight = left + Math.max(130, Math.min(215, panelWidth * 40 / 100));
         int searchWidth = Math.min(120, Math.max(70, panelWidth / 4));
         search = new EditBox(font, right - searchWidth - 8, top + 6, searchWidth, 14, Component.literal("Search"));
         search.setHint(Component.literal("Search\u2026").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
@@ -582,20 +582,31 @@ public class HandbookScreen extends Screen {
         String[] labels = {"DC +", "DC -", "L1", "L2", "L3", "N"};
         for (int i = 0; i < colors.length; i++) {
             int x = x0 + 8 + i * 28;
-            graphics.fill(x, y + 8, x + 22, y + 14, colors[i]);
-            graphics.fill(x, y + 8, x + 22, y + 9, 0x66FFFFFF);
+            swatch(graphics, x, y + 8, x + 22, y + 14, colors[i]);
+            if (i == 3) {
+                // L2 is black with a white tracer.
+                graphics.fill(x + 1, y + 10, x + 21, y + 11, 0xFFE8E8E8);
+            }
             graphics.text(font, labels[i], x, y + 17, Ui.TEXT, false);
         }
         graphics.text(font, "4 thin", x0 + 8, y + 34, Ui.MUTED, false);
         graphics.text(font, "2 medium", x0 + 62, y + 34, Ui.MUTED, false);
         graphics.text(font, "1 thick", x0 + 128, y + 34, Ui.MUTED, false);
+        int[] thin = {0xFF7B4A22, 0xFF232326, 0xFFC5C9CE, 0xFF2C67C9};
         for (int i = 0; i < 4; i++) {
-            graphics.fill(x0 + 8 + i * 8, y + 48, x0 + 12 + i * 8, y + 68, 0xFFC62F2B);
+            swatch(graphics, x0 + 8 + i * 9, y + 48, x0 + 13 + i * 9, y + 68, thin[i]);
         }
-        graphics.fill(x0 + 62, y + 46, x0 + 70, y + 70, 0xFF7B4A22);
-        graphics.fill(x0 + 76, y + 46, x0 + 84, y + 70, 0xFF2C67C9);
-        graphics.fill(x0 + 128, y + 44, x0 + 142, y + 72, 0xFFC5C9CE);
+        swatch(graphics, x0 + 62, y + 46, x0 + 70, y + 70, 0xFF7B4A22);
+        swatch(graphics, x0 + 76, y + 46, x0 + 84, y + 70, 0xFF2C67C9);
+        swatch(graphics, x0 + 128, y + 44, x0 + 142, y + 72, 0xFFC5C9CE);
         return y + 84;
+    }
+
+    /** A wire color chip with a light rim, so black wires still show on the dark page. */
+    private static void swatch(GuiGraphicsExtractor graphics, int xa, int ya, int xb, int yb, int color) {
+        graphics.fill(xa - 1, ya - 1, xb + 1, yb + 1, 0xFF6A7582);
+        graphics.fill(xa, ya, xb, yb, color);
+        graphics.fill(xa, ya, xb, ya + 1, 0x55FFFFFF);
     }
 
     private int drawGeneratorDiagram(GuiGraphicsExtractor graphics, int x0, int y, int x1) {

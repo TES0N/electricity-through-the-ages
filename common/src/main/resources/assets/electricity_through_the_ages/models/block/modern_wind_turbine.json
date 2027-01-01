@@ -301,6 +301,15 @@
         "down": {
           "texture": "#side"
         }
+      },
+      "rotation": {
+        "angle": 22.5,
+        "axis": "z",
+        "origin": [
+          8,
+          8.5,
+          8
+        ]
       }
     },
     {
@@ -333,6 +342,15 @@
         "down": {
           "texture": "#side"
         }
+      },
+      "rotation": {
+        "angle": 22.5,
+        "axis": "z",
+        "origin": [
+          8,
+          8.5,
+          8
+        ]
       }
     },
     {
@@ -365,6 +383,15 @@
         "down": {
           "texture": "#side"
         }
+      },
+      "rotation": {
+        "angle": 22.5,
+        "axis": "z",
+        "origin": [
+          8,
+          8.5,
+          8
+        ]
       }
     },
     {
@@ -397,6 +424,15 @@
         "down": {
           "texture": "#side"
         }
+      },
+      "rotation": {
+        "angle": -22.5,
+        "axis": "z",
+        "origin": [
+          8,
+          8.5,
+          8
+        ]
       }
     },
     {
@@ -429,6 +465,15 @@
         "down": {
           "texture": "#side"
         }
+      },
+      "rotation": {
+        "angle": -22.5,
+        "axis": "z",
+        "origin": [
+          8,
+          8.5,
+          8
+        ]
       }
     },
     {
@@ -461,6 +506,15 @@
         "down": {
           "texture": "#side"
         }
+      },
+      "rotation": {
+        "angle": -22.5,
+        "axis": "z",
+        "origin": [
+          8,
+          8.5,
+          8
+        ]
       }
     }
   ]

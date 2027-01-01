@@ -59,7 +59,13 @@ public final class ElectricalRenderer implements BlockEntityRenderer<ElectricalB
         float radians = (float) Math.toRadians(degrees);
         float cos = (float) Math.cos(radians);
         float sin = (float) Math.sin(radians);
-        quad(pose, consumer, light, rotate(-0.16f, 0.10f, cos, sin), rotate(0.16f, 0.10f, cos, sin), rotate(0.22f, 1.65f, cos, sin), rotate(-0.22f, 1.65f, cos, sin));
+        float[] rootLeft = rotate(-0.20f, 0.10f, cos, sin);
+        float[] rootRight = rotate(0.20f, 0.10f, cos, sin);
+        float[] tipRight = rotate(0.08f, 1.65f, cos, sin);
+        float[] tipLeft = rotate(-0.08f, 1.65f, cos, sin);
+        // A solid tapered blade, drawn from both sides so it reads from behind the turbine too.
+        quad(pose, consumer, light, rootLeft, rootRight, tipRight, tipLeft);
+        quad(pose, consumer, light, tipLeft, tipRight, rootRight, rootLeft);
     }
 
     private static float[] rotate(float x, float y, float cos, float sin) {

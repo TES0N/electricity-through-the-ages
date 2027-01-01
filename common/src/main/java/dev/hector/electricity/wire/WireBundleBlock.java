@@ -56,7 +56,11 @@ public class WireBundleBlock extends Block implements EntityBlock {
                 shape = Shapes.or(shape, Block.box(box[0], box[1], box[2], box[3], box[4], box[5]));
             }
         }
-        return shape.isEmpty() ? Block.box(6, 6, 6, 10, 10, 10) : shape;
+        if (shape.isEmpty()) {
+            return Block.box(6, 6, 6, 10, 10, 10);
+        }
+        // Aiming between two thin lanes still hits the bundle, not the block behind it.
+        return Shapes.or(shape, Shapes.create(shape.bounds()));
     }
 
     @Override
@@ -65,9 +69,19 @@ public class WireBundleBlock extends Block implements EntityBlock {
     }
 
     static List<double[]> boxes(BlockGetter level, BlockPos pos, WireBundleBlockEntity bundle, int lane) {
-        WireLanes.Wire wire = bundle.wireAt(lane);
-        boolean[] linked = Wiring.linkedSides(level, pos, lane, wire.conductor());
-        return WireGeometry.boxes(lane, wire, WireGeometry.drawnSides(linked, bundle.axis()));
+        return bundleBoxes(level, pos, bundle).getOrDefault(lane, List.of());
+    }
+
+    /** Every lane's boxes, with hops where wires would pass through each other. The renderer uses the same boxes. */
+    public static java.util.Map<Integer, List<double[]>> bundleBoxes(BlockGetter level, BlockPos pos, WireBundleBlockEntity bundle) {
+        java.util.Map<Integer, WireLanes.Wire> wires = new java.util.TreeMap<>();
+        java.util.Map<Integer, boolean[]> drawn = new java.util.TreeMap<>();
+        for (int lane : bundle.lanes().starts()) {
+            WireLanes.Wire wire = bundle.wireAt(lane);
+            wires.put(lane, wire);
+            drawn.put(lane, WireGeometry.drawnSides(Wiring.linkedSides(level, pos, lane, wire.conductor()), bundle.axis()));
+        }
+        return WireGeometry.bundle(wires, drawn);
     }
 
     /** The lane of the wire under the player's crosshair, or -1. */

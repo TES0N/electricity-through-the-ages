@@ -36,6 +36,10 @@ public final class GhostOutline {
     public static String lastError = "";
     /** Outline entities summoned by the last show(), for tests. */
     public static int lastSummoned;
+    /** Translucent glass shells summoned around missing parts by the last show(), for tests. */
+    public static int lastShells;
+    private static final String SHELL = "minecraft:light_blue_stained_glass";
+    private static final float SHELL_SCALE = 0.94f;
 
     private GhostOutline() {
     }
@@ -60,6 +64,7 @@ public final class GhostOutline {
     public static Result show(ServerLevel level, BlockPos controller, String controllerId) {
         hide(controller);
         lastSummoned = 0;
+        lastShells = 0;
         String tag = TAG + "_" + Long.toHexString(controller.asLong());
         int missing = 0;
         int wrong = 0;
@@ -82,6 +87,11 @@ public final class GhostOutline {
             placed++;
             String block = part.blockId().contains(":") ? part.blockId() : "electricity_through_the_ages:" + part.blockId();
             if (empty) {
+                // A see-through glass cell marks the space, and a small glowing copy inside names the block,
+                // so a missing part reads as a hologram instead of a real block.
+                if (spawnDisplay(level, pos, SHELL, SHELL_SCALE, -1, tag, false)) {
+                    lastShells++;
+                }
                 summon(level, pos, block, 0.5f, CYAN, tag);
             } else {
                 summon(level, pos, "minecraft:red_stained_glass", 1.04f, RED, tag);
@@ -94,7 +104,7 @@ public final class GhostOutline {
     }
 
     private static void summon(ServerLevel level, BlockPos pos, String block, float scale, int color, String tag) {
-        if (spawnDisplay(level, pos, block, scale, color, tag)) {
+        if (spawnDisplay(level, pos, block, scale, color, tag, true)) {
             lastSummoned++;
             return;
         }
@@ -184,7 +194,7 @@ public final class GhostOutline {
         return SHOWN.size();
     }
 
-    private static boolean spawnDisplay(ServerLevel level, BlockPos pos, String block, float scale, int color, String tag) {
+    private static boolean spawnDisplay(ServerLevel level, BlockPos pos, String block, float scale, int color, String tag, boolean outline) {
         try {
             var id = net.minecraft.resources.Identifier.parse(block);
             var state = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(id).defaultBlockState();
@@ -195,8 +205,10 @@ public final class GhostOutline {
             setter.invoke(display, state);
             display.addTag(TAG);
             display.addTag(tag);
-            display.setGlowingTag(true);
-            setGlowColor(display, color);
+            if (outline) {
+                display.setGlowingTag(true);
+                setGlowColor(display, color);
+            }
             float offset = (1.0f - scale) / 2.0f;
             setTransformation(display, new com.mojang.math.Transformation(
                     new org.joml.Vector3f(offset, offset, offset),
@@ -204,7 +216,7 @@ public final class GhostOutline {
                     new org.joml.Vector3f(scale, scale, scale),
                     new org.joml.Quaternionf()));
             boolean added = level.addFreshEntity(display);
-            if (added) {
+            if (added && outline) {
                 SPAWNED.add(display);
             }
             lastError = "added=" + added + " alive=" + display.isAlive() + " removed=" + display.isRemoved();

@@ -45,7 +45,91 @@ final class WiringProbe {
         ok &= legacyMix(level, lines);
         ok &= config(lines);
         ok &= ghosts(level, lines);
+        ok &= wireGeometry(lines);
         ok &= advancements(server, lines);
+        return ok;
+    }
+
+    /**
+     * Corners, T-junctions and crossings of full bundles: no two lanes' boxes may run through each other, and every
+     * drawn side must still end at the block edge at floor height so it meets the next block.
+     */
+    private static boolean wireGeometry(List<String> lines) {
+        Direction[][] shapes = {
+                {Direction.WEST, Direction.EAST}, {Direction.NORTH, Direction.SOUTH},
+                {Direction.WEST, Direction.SOUTH}, {Direction.NORTH, Direction.EAST},
+                {Direction.WEST, Direction.NORTH}, {Direction.SOUTH, Direction.EAST},
+                {Direction.WEST, Direction.EAST, Direction.NORTH}, {Direction.WEST, Direction.EAST, Direction.SOUTH},
+                {Direction.NORTH, Direction.SOUTH, Direction.EAST}, {Direction.NORTH, Direction.SOUTH, Direction.WEST}
+        };
+        Object[][] bundles = {
+                {0, Conductor.DC_POSITIVE, WireGauge.LOW, 1, Conductor.DC_NEGATIVE, WireGauge.LOW},
+                {0, Conductor.LINE_1, WireGauge.LOW, 1, Conductor.LINE_2, WireGauge.LOW, 2, Conductor.LINE_3, WireGauge.LOW, 3, Conductor.NEUTRAL, WireGauge.LOW},
+                {0, Conductor.LINE_1, WireGauge.MEDIUM, 2, Conductor.NEUTRAL, WireGauge.MEDIUM},
+                {0, Conductor.LINE_1, WireGauge.LOW, 1, Conductor.NEUTRAL, WireGauge.LOW, 2, Conductor.LINE_2, WireGauge.MEDIUM}
+        };
+        int cases = 0;
+        int clashes = 0;
+        int loose = 0;
+        String first = "";
+        for (Object[] spec : bundles) {
+            for (Direction[] sides : shapes) {
+                java.util.Map<Integer, WireLanes.Wire> wires = new java.util.TreeMap<>();
+                java.util.Map<Integer, boolean[]> drawn = new java.util.TreeMap<>();
+                for (int i = 0; i < spec.length; i += 3) {
+                    wires.put((Integer) spec[i], new WireLanes.Wire((Conductor) spec[i + 1], (WireGauge) spec[i + 2]));
+                    boolean[] d = new boolean[6];
+                    for (Direction side : sides) {
+                        d[side.ordinal()] = true;
+                    }
+                    drawn.put((Integer) spec[i], d);
+                }
+                var boxes = dev.hector.electricity.wire.WireGeometry.bundle(wires, drawn);
+                cases++;
+                for (int a : boxes.keySet()) {
+                    for (int b : boxes.keySet()) {
+                        if (a >= b) {
+                            continue;
+                        }
+                        for (double[] x : boxes.get(a)) {
+                            for (double[] y : boxes.get(b)) {
+                                if (x[0] < y[3] - 0.02 && y[0] < x[3] - 0.02 && x[1] < y[4] - 0.02 && y[1] < x[4] - 0.02
+                                        && x[2] < y[5] - 0.02 && y[2] < x[5] - 0.02) {
+                                    clashes++;
+                                    if (first.isEmpty()) {
+                                        first = java.util.Arrays.toString(sides) + " lanes " + a + "/" + b;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    double[] p = dev.hector.electricity.wire.WireGeometry.point(a, wires.get(a).gauge());
+                    double h = dev.hector.electricity.wire.WireGeometry.half(wires.get(a).gauge());
+                    for (Direction side : sides) {
+                        int axis = side.getAxis().ordinal();
+                        boolean positive = side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+                        boolean reaches = false;
+                        for (double[] box : boxes.get(a)) {
+                            boolean atEdge = positive ? box[axis + 3] >= 16.0 : box[axis] <= 0.0;
+                            int other = axis == 0 ? 2 : 0;
+                            boolean onLane = Math.abs((box[other] + box[other + 3]) / 2.0 - p[other]) < 0.01;
+                            if (atEdge && onLane && Math.abs(box[1] - (p[1] - h)) < 0.01) {
+                                reaches = true;
+                            }
+                        }
+                        if (!reaches) {
+                            loose++;
+                            if (first.isEmpty()) {
+                                first = java.util.Arrays.toString(sides) + " lane " + a + " misses " + side;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        boolean ok = cases == 40 && clashes == 0 && loose == 0;
+        lines.add((ok ? "PASS" : "FAIL") + " wire geometry: " + cases + " bundle shapes, " + clashes + " wires through each other, "
+                + loose + " ends off the block edge" + (first.isEmpty() ? "" : " first=" + first));
         return ok;
     }
 
@@ -328,12 +412,15 @@ final class WiringProbe {
         boolean ok = message.contains("Outlines show") && message.contains("1 wrong") && shown == parts
                 && dev.hector.electricity.multiblock.GhostOutline.active() > 0
                 && stored == parts && storedSolid == parts
-                && blue > 0 && red > 0;
+                && blue > 0 && red > 0
+                && blue == parts - 1 && red == 1
+                && dev.hector.electricity.multiblock.GhostOutline.lastShells == parts - 1;
+        int shells = dev.hector.electricity.multiblock.GhostOutline.lastShells;
         // Asking again replaces the outlines instead of stacking more.
         dev.hector.electricity.multiblock.Multiblocks.inspect(level, controller, "steam_turbine");
         int again = dev.hector.electricity.multiblock.GhostOutline.lastSummoned;
         ok &= again == parts;
-        lines.add((ok ? "PASS" : "FAIL") + " ghost outlines: " + shown + " of " + parts + " parts summoned, solid=" + solid + "/" + ghostsSeen + " stored=" + storedSolid + "/" + stored + " blue=" + blue + " red=" + red + " commanded=" + commanded + " tagged=" + ghostCount(level) + " displays=" + displays(level) + ", again=" + again + " message=" + message
+        lines.add((ok ? "PASS" : "FAIL") + " ghost outlines: " + shown + " of " + parts + " parts summoned, solid=" + solid + "/" + ghostsSeen + " stored=" + storedSolid + "/" + stored + " blue=" + blue + " red=" + red + " shells=" + shells + " commanded=" + commanded + " tagged=" + ghostCount(level) + " displays=" + displays(level) + ", again=" + again + " message=" + message
                 + (dev.hector.electricity.multiblock.GhostOutline.lastError.isEmpty() ? "" : " error=" + dev.hector.electricity.multiblock.GhostOutline.lastError));
         return ok;
     }

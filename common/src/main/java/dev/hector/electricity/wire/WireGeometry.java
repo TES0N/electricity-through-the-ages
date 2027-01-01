@@ -89,6 +89,168 @@ public final class WireGeometry {
         return boxes;
     }
 
+    /**
+     * Boxes for every lane of one bundle block. Lanes keep their own spot, so a turn or a branch toward one side
+     * has to pass the lanes beside it. Where two wires would run through each other, one of them hops over the
+     * other: it rises at its lane point, runs above, and drops back down at the block edge, where it meets the
+     * next block at floor height again.
+     */
+    public static java.util.Map<Integer, List<double[]>> bundle(java.util.Map<Integer, WireLanes.Wire> wires,
+                                                                java.util.Map<Integer, boolean[]> drawn) {
+        double widest = 0;
+        for (WireLanes.Wire wire : wires.values()) {
+            widest = Math.max(widest, half(wire.gauge()));
+        }
+        java.util.Map<Integer, java.util.EnumSet<Direction>> raised = new java.util.TreeMap<>();
+        for (int lane : wires.keySet()) {
+            raised.put(lane, java.util.EnumSet.noneOf(Direction.class));
+        }
+        List<Integer> lanes = new ArrayList<>(new java.util.TreeSet<>(wires.keySet()));
+        for (int round = 0; round < 8; round++) {
+            boolean changed = false;
+            for (int i = 0; i < lanes.size(); i++) {
+                for (int j = i + 1; j < lanes.size(); j++) {
+                    int a = lanes.get(i);
+                    int b = lanes.get(j);
+                    for (Direction da : Direction.Plane.HORIZONTAL) {
+                        for (Direction db : Direction.Plane.HORIZONTAL) {
+                            if (!drawn.get(a)[da.ordinal()] || !drawn.get(b)[db.ordinal()]
+                                    || raised.get(a).contains(da) || raised.get(b).contains(db)) {
+                                continue;
+                            }
+                            if (!overlapXZ(arm(a, wires.get(a), da), arm(b, wires.get(b), db))) {
+                                continue;
+                            }
+                            int[] order = hopOrder(a, da, drawn.get(a), b, db, drawn.get(b));
+                            for (int pick = 0; pick < 2; pick++) {
+                                int lane = order[pick] == 0 ? a : b;
+                                Direction direction = order[pick] == 0 ? da : db;
+                                if (edgeClear(lane, direction, wires, drawn, raised)) {
+                                    raised.get(lane).add(direction);
+                                    changed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (!changed) {
+                break;
+            }
+        }
+        java.util.Map<Integer, List<double[]>> result = new java.util.TreeMap<>();
+        for (int lane : lanes) {
+            WireLanes.Wire wire = wires.get(lane);
+            boolean[] sides = drawn.get(lane);
+            List<double[]> boxes = new ArrayList<>();
+            double[] p = point(lane, wire.gauge());
+            double h = half(wire.gauge());
+            boxes.add(new double[] {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h, p[2] + h});
+            double lift = h + widest + 0.3;
+            boolean riser = false;
+            for (Direction direction : Direction.values()) {
+                if (!sides[direction.ordinal()]) {
+                    continue;
+                }
+                if (!raised.get(lane).contains(direction)) {
+                    boxes.add(arm(lane, wire, direction));
+                    continue;
+                }
+                if (!riser) {
+                    boxes.add(new double[] {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h + lift, p[2] + h});
+                    riser = true;
+                }
+                int axis = direction.getAxis().ordinal();
+                boolean positive = direction.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+                double[] run = {p[0] - h, p[1] - h + lift, p[2] - h, p[0] + h, p[1] + h + lift, p[2] + h};
+                if (positive) {
+                    run[axis] = p[axis];
+                    run[axis + 3] = 16.0 - h;
+                } else {
+                    run[axis] = h;
+                    run[axis + 3] = p[axis];
+                }
+                boxes.add(run);
+                boxes.add(edgeRiser(p, h, lift, direction));
+            }
+            result.put(lane, boxes);
+        }
+        return result;
+    }
+
+    /** The floor-level arm of a lane toward one side. */
+    private static double[] arm(int lane, WireLanes.Wire wire, Direction direction) {
+        double[] p = point(lane, wire.gauge());
+        double h = half(wire.gauge());
+        double[] box = {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h, p[2] + h};
+        int axis = direction.getAxis().ordinal();
+        if (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
+            box[axis + 3] = 16.04;
+        } else {
+            box[axis] = -0.04;
+        }
+        return box;
+    }
+
+    private static double[] edgeRiser(double[] p, double h, double lift, Direction direction) {
+        double[] box = {p[0] - h, p[1] - h, p[2] - h, p[0] + h, p[1] + h + lift, p[2] + h};
+        int axis = direction.getAxis().ordinal();
+        if (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
+            box[axis] = 16.0 - 2 * h;
+            box[axis + 3] = 16.04;
+        } else {
+            box[axis] = -0.04;
+            box[axis + 3] = 2 * h;
+        }
+        return box;
+    }
+
+    /** Which of two crossing arms should hop: a branch before a straight run, then the arm toward +X or +Z. */
+    private static int[] hopOrder(int a, Direction da, boolean[] drawnA, int b, Direction db, boolean[] drawnB) {
+        boolean straightA = drawnA[da.getOpposite().ordinal()];
+        boolean straightB = drawnB[db.getOpposite().ordinal()];
+        if (straightA != straightB) {
+            return straightA ? new int[] {1, 0} : new int[] {0, 1};
+        }
+        boolean positiveA = da.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        boolean positiveB = db.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        if (positiveA != positiveB) {
+            return positiveA ? new int[] {0, 1} : new int[] {1, 0};
+        }
+        return da.getAxis() == Direction.Axis.Z ? new int[] {0, 1} : new int[] {1, 0};
+    }
+
+    /** True when a hop's drop at the block edge stays clear of every other lane still on the floor. */
+    private static boolean edgeClear(int lane, Direction direction, java.util.Map<Integer, WireLanes.Wire> wires,
+                                     java.util.Map<Integer, boolean[]> drawn,
+                                     java.util.Map<Integer, java.util.EnumSet<Direction>> raised) {
+        WireLanes.Wire wire = wires.get(lane);
+        double[] drop = edgeRiser(point(lane, wire.gauge()), half(wire.gauge()), 0, direction);
+        for (var entry : wires.entrySet()) {
+            int other = entry.getKey();
+            if (other == lane) {
+                continue;
+            }
+            double[] p = point(other, entry.getValue().gauge());
+            double h = half(entry.getValue().gauge());
+            if (overlapXZ(drop, new double[] {p[0] - h, 0, p[2] - h, p[0] + h, 0, p[2] + h})) {
+                return false;
+            }
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                if (drawn.get(other)[side.ordinal()] && !raised.get(other).contains(side)
+                        && overlapXZ(drop, arm(other, entry.getValue(), side))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean overlapXZ(double[] a, double[] b) {
+        return a[0] < b[3] - 0.02 && b[0] < a[3] - 0.02 && a[2] < b[5] - 0.02 && b[2] < a[5] - 0.02;
+    }
+
     public static AABB toAabb(double[] box) {
         return new AABB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0, box[4] / 16.0, box[5] / 16.0);
     }
